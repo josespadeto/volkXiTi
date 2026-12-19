@@ -1,0 +1,158 @@
+<div align="center">
+
+# volkXiTi
+
+**Editor leve de vídeos verticais para Linux — legenda palavra a palavra,
+textos que pulam, música gerada por código e exportação local.**
+
+Sem IA paga · sem mensalidade · sem conta · funciona offline ·
+zero dependências npm · feito para computador modesto
+
+![versão](https://img.shields.io/badge/vers%C3%A3o-0.3.0-e4572e)
+![licença](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-2e6b53)
+![Node](https://img.shields.io/badge/Node-20%2B-3d7a63)
+![dependências npm](https://img.shields.io/badge/depend%C3%AAncias%20npm-0-e8b34b)
+
+</div>
+
+---
+
+O **volkXiTi** pega o seu vídeo (ou a gravação da tela) e devolve pronto para
+Reels, TikTok, Shorts e Kwai: legenda animada palavra a palavra, textos de
+impacto nos momentos certos, zoom, música e efeitos sonoros gerados por
+código, thumbnail e carrossel para o feed. Tudo renderizado **na sua
+máquina**, com o ffmpeg do sistema, numa fila sequencial que respeita quem
+tem pouca memória RAM.
+
+É uma versão enxuta e adaptada para Linux do
+[VolktraEditor](https://github.com/o-dev-oculto/volktra-editor), de
+o-dev-oculto, sob a mesma licença **AGPL-3.0** (veja `LICENSE` e
+`CREDITOS.md`). O que era peso ou dependência de serviço pago saiu; o motor
+de edição em ffmpeg, que é o coração do projeto, ficou.
+
+## Instalação em 3 comandos
+
+Requisitos: **Node.js 20+** e **ffmpeg** do sistema. Nada além disso —
+nenhum `npm install`, nenhum modelo para baixar, nenhuma conta.
+
+```bash
+sudo apt update && sudo apt install -y nodejs ffmpeg git   # AnduinOS/Ubuntu
+git clone https://github.com/josespadeto/volkXiTi.git
+cd volkXiTi && chmod +x *.sh
+./instalar-volkXiTi.sh && ./abrir-volkXiTi.sh
+```
+
+Para atualizar depois: `./atualizar-volkXiTi.sh` (faz `git pull` sem mexer
+nos seus `projetos/` e `sons/`). Também dá para baixar o
+`volkXiTi-linux.zip` e extrair numa pasta sua.
+
+> **Fontes:** os arquivos `.ttf` das fontes livres não são versionados neste
+> repositório. Sem eles, o volkXiTi usa uma fonte do sistema (o instalador
+> avisa; `sudo apt install -y fonts-dejavu` resolve). Para a legenda com a
+> Montserrat 900 original, baixe pelo próprio programa:
+> `node motor/fontes.mjs --baixar "Montserrat" --peso 900` — ou copie os `.ttf` do
+> zip para a pasta `fontes/`.
+
+A interface abre em <http://localhost:4610> no seu navegador (Firefox serve).
+Passo a passo completo, inclusive pelo terminal: [`LEIA-ME-LINUX.md`](LEIA-ME-LINUX.md).
+
+Teste rápido, sem precisar de vídeo seu:
+
+```bash
+node motor/gerar-exemplo.mjs   # gera e edita um exemplo sintético de 6 s
+npm test                       # sanidade: sintaxe + legenda .srt
+```
+
+## O que ele faz
+
+| Recurso | Como funciona |
+|---|---|
+| **Legenda palavra a palavra** | Importe um `.srt` e cada palavra acende no seu tempo; sai também o `legenda.srt` final |
+| **Textos que pulam** | Marque `segundo\|TEXTO\|cor` na tela, ou deixe a montagem automática por regras; palavra entre `*asteriscos*` na legenda também vira destaque |
+| **Zoom de impacto** | Punch-in nos textos de destaque e no começo do vídeo |
+| **Música e efeitos** | 6 receitas de música e 6 efeitos gerados por código (suave, alegre, lo-fi, épica, divertida, relax) — sem baixar nada, sem direito autoral de terceiros |
+| **Exportação** | MP4 H.264 + AAC, vertical 1080×1920 (9:16) ou horizontal 1920×1080 (16:9), áudio normalizado em −14 LUFS |
+| **Thumbnail e capa** | 1280×720 para YouTube, capa vertical para Reels/TikTok |
+| **Carrossel** | Slides 1080×1350 com capa e legenda do post pronta |
+| **Interface local** | Tema claro/escuro, acessível por teclado, progresso e registro da renderização, downloads ao terminar |
+| **Fila sequencial** | Uma renderização por vez, x264 `veryfast` — pensado para ~8 GB de RAM e CPU sem placa NVIDIA |
+
+## O que foi cortado — e por quê
+
+O projeto original é feito para Windows e usa o Claude Code (IA paga) como
+editor-chefe, além de ~419 MB de dependências (Playwright, Whisper
+embutido, three.js). Para rodar leve no Linux e sem custo recorrente, o
+volkXiTi removeu:
+
+- Claude Code e qualquer IA paga no fluxo principal — a montagem é por
+  regras locais + seus ajustes na tela;
+- Playwright/navegador dentro do motor — carrossel e thumbnail são ffmpeg puro;
+- Whisper embutido — legenda vem do seu `.srt` (transcrição continua
+  possível, opcional e leve, veja abaixo);
+- área YouTube com credenciais, banco de mídia com chaves, cenas 3D, live,
+  importação de biblioteca por IA, Kit Premium;
+- instaladores `.bat` e fontes copiadas do Windows — fontes livres (OFL)
+  acompanham o projeto.
+
+## Segurança e privacidade
+
+- O servidor escuta **só em `127.0.0.1`** e confere Host/Origin de cada
+  pedido (bloqueia site externo chamando a API e DNS rebinding).
+- Upload é gravado **em fluxo no disco**, com limite de tamanho — o vídeo
+  nunca é carregado inteiro na RAM. Arquivo que não é vídeo é recusado com
+  explicação, e `.srt` inválido não apaga a legenda boa anterior.
+- Nenhum dado sai da máquina, nenhuma conta, nenhuma chave. A única chamada
+  externa possível é opcional e explícita: baixar uma fonte do Google Fonts
+  pelo terminal (`motor/fontes.mjs --baixar`), se você pedir.
+
+## Transcrição opcional
+
+Sem `.srt`? Dá para transcrever com o Whisper modelo `tiny`, se você já
+tiver instalado — é opcional e o fluxo principal não depende disso:
+
+```bash
+pip install --user openai-whisper        # baixa ~75 MB, uma vez
+node motor/transcrever-opcional.mjs --pasta video-meu-video
+```
+
+## Arquitetura resumida
+
+```
+interface/   servidor local em Node puro (zero dependências) + tela única
+motor/       edição em ffmpeg: legenda, textos, zoom, música, efeitos,
+             thumbnail, carrossel, montagem por regras, importação .srt
+fontes/      fontes livres (OFL) da legenda e dos textos
+exemplos/    modelos de edicao.json
+projetos/    seus projetos (nunca versionados)
+sons/        seus sons importados (nunca versionados)
+```
+
+Cada projeto vive em `projetos/video-<nome>/` com o original, a
+`edicao.json`, o vídeo pronto e os arquivos para baixar. Pelo terminal, o
+fluxo é `srt.mjs` → `montar.mjs` → `editar.mjs` → `thumbnail.mjs` /
+`carrossel.mjs` (detalhes no `LEIA-ME-LINUX.md`).
+
+## Limites honestos
+
+- Renderização é **CPU** (x264): num computador modesto, vídeo de 60 s leva
+  alguns minutos. É sequencial de propósito, para não travar a máquina.
+- Vídeo com mais de **30 min** é recusado com explicação — renderize em
+  trechos (música e efeitos ocupam memória proporcional à duração).
+- Upload pela tela: até **2 GB**. Emoji na legenda pode sair como
+  quadradinho se a fonte não tiver o desenho; acentos do português saem normais.
+- Música e efeitos gerados por código cumprem o papel; não são uma
+  biblioteca premium.
+
+## Contribuindo
+
+Veja [`CONTRIBUTING.md`](CONTRIBUTING.md). Histórico de versões em
+[`CHANGELOG.md`](CHANGELOG.md).
+
+## Licença e créditos
+
+**GNU Affero General Public License v3.0 (AGPL-3.0)** — texto completo em
+[`LICENSE`](LICENSE). Baseado no
+[VolktraEditor](https://github.com/o-dev-oculto/volktra-editor), de
+o-dev-oculto; o que veio do original e o que é novo está detalhado em
+[`CREDITOS.md`](CREDITOS.md). Quem distribuir versões modificadas deve
+manter a mesma licença e disponibilizar o código-fonte.

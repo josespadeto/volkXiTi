@@ -1,0 +1,16 @@
+# volkXiTi — nunca subir projetos, sons do usuário nem vídeos gerados
+projetos/*
+!projetos/.gitkeep
+sons/*
+!sons/.gitkeep
+premium/
+modelos-voz/
+node_modules/
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.wav
+*.mp3
+trabalho/
+.DS_Store

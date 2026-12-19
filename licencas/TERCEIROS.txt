@@ -1,0 +1,31 @@
+VolktraEditor - componentes de terceiros e licencas
+====================================================
+
+INCLUIDOS NESTE PACOTE
+  Fontes (pasta fontes\)
+    Fontes do Google Fonts. A licenca de cada uma esta em licencas\fontes\<arquivo>.txt
+    (SIL Open Font License 1.1 ou Apache License 2.0). Podem ser usadas em videos comerciais.
+    As fontes nao podem ser vendidas sozinhas.
+  Modelo de reducao de ruido (motor\modelos\voz-std.rnnn)
+    RNNoise (Xiph.Org / Jean-Marc Valin), modelo de github.com/richardpl/arnndn-models - licenca BSD.
+  Detector de rosto (motor\modelos\rosto-rfb640.onnx)
+    UltraFace "Ultra-Light-Fast-Generic-Face-Detector-1MB" (Linzaer), versao RFB-640 de github.com/onnx/models
+    - licenca MIT (texto em licencas\ultraface-MIT.txt).
+  Recorte de pessoa (baixado no 1o uso do "Pessoa na camera" para modelos-voz\Xenova\modnet)
+    MODNet (ZHKKKe, github.com/ZHKKKe/MODNet), versao ONNX Xenova/modnet do Hugging Face - licenca Apache-2.0.
+
+BAIXADOS PELO INSTALADOR (nao vem dentro do pacote)
+  three.js 0.170.0 ............ MIT
+  Playwright 1.48.2 ........... Apache License 2.0
+  Transformers.js 3.8.1 ....... Apache License 2.0 (@huggingface/transformers)
+  ONNX Runtime ................ MIT
+  sharp / libvips ............. Apache License 2.0 / LGPL-3.0
+  ffmpeg-static 5.2.0 ......... GPL-3.0 (programa ffmpeg com componentes GPL)
+  Modelos Whisper ............. MIT (OpenAI; versao convertida Xenova/whisper-*)
+  As licencas completas ficam em node_modules\<pacote>\ depois da instalacao.
+
+FONTES DO WINDOWS (nao vem dentro do pacote)
+  Arial Black e Impact sao da Microsoft. O instalador copia do Windows do proprio comprador
+  (C:\Windows\Fonts) para uso local.
+
+Navegador: o VolktraEditor usa o Microsoft Edge ou o Google Chrome que ja estao no computador.

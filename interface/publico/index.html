@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="escuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="volkXiTi — editor leve de vídeos verticais para Linux. Legenda palavra a palavra, textos que pulam, música gerada por código e exportação local, sem IA paga.">
+<title>volkXiTi — editor leve de vídeos verticais</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314100d'/%3E%3Cpath d='M26 20v24l20-12z' fill='%23e4572e'/%3E%3Crect x='14' y='50' width='36' height='4' rx='2' fill='%23f3ead9'/%3E%3C/svg%3E">
+<script>
+/* tema antes da pintura (sem piscar): escolha salva > preferência do sistema */
+try{var t=localStorage.getItem('volkxiti-tema');
+document.documentElement.dataset.tema=t||(matchMedia('(prefers-color-scheme: light)').matches?'claro':'escuro')}catch(e){}
+</script>
+<style>
+:root{
+  --raio:16px; --raio-p:10px;
+  --fonte:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Ubuntu,sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace;
+}
+html[data-tema="escuro"]{
+  --fundo:#12100d; --fundo-2:#171410; --cartao:#1d1914; --cartao-2:#241e16;
+  --texto:#f5eee1; --texto-2:#cfc2ab; --texto-3:#a99a80;
+  --linha:#38301f; --linha-2:#4a3f2a;
+  --acento:#e4572e; --acento-forte:#f0683c; --sobre-acento:#fff7f0;
+  --verde:#3d7a63; --verde-texto:#8fd0b4; --ouro:#e8b34b;
+  --erro:#ff9c8a; --erro-fundo:#3a1d16; --ok-fundo:#17352a;
+  --sombra:0 18px 44px rgba(0,0,0,.42); --campo:#141109;
+}
+html[data-tema="claro"]{
+  --fundo:#f6f1e7; --fundo-2:#efe7d8; --cartao:#fffdf8; --cartao-2:#faf4e8;
+  --texto:#221a10; --texto-2:#55462e; --texto-3:#77664a;
+  --linha:#e0d3ba; --linha-2:#c9b58f;
+  --acento:#c7431f; --acento-forte:#a93615; --sobre-acento:#fff7f0;
+  --verde:#2e6b53; --verde-texto:#1f5c44; --ouro:#9a6b14;
+  --erro:#a3271a; --erro-fundo:#fbe9e4; --ok-fundo:#e2f2e9;
+  --sombra:0 18px 40px rgba(74,54,20,.14); --campo:#fffdf8;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--fonte);background:
+  radial-gradient(900px 420px at 85% -120px,color-mix(in srgb,var(--acento) 16%,transparent),transparent 65%),
+  linear-gradient(var(--fundo),var(--fundo-2));color:var(--texto);line-height:1.55;min-height:100vh}
+a{color:var(--ouro)} html[data-tema="claro"] a{color:var(--acento-forte)}
+:focus-visible{outline:3px solid var(--ouro);outline-offset:2px;border-radius:6px}
+::selection{background:var(--acento);color:var(--sobre-acento)}
+
+/* ---------- topo ---------- */
+.topo{position:sticky;top:0;z-index:20;backdrop-filter:blur(10px);
+  background:color-mix(in srgb,var(--fundo) 86%,transparent);border-bottom:1px solid var(--linha)}
+.topo-int{max-width:1120px;margin-inline:auto;padding:12px 20px;display:flex;align-items:center;gap:14px}
+.marca{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--texto)}
+.marca svg{flex:none}
+.marca b{font-size:21px;letter-spacing:-.02em}.marca b span{color:var(--acento)}
+.marca small{display:block;font-size:11.5px;color:var(--texto-3);font-weight:500;letter-spacing:.04em;text-transform:uppercase}
+.topo nav{margin-left:auto;display:flex;align-items:center;gap:4px}
+.topo nav a{color:var(--texto-2);text-decoration:none;font-size:14.5px;font-weight:600;padding:8px 11px;border-radius:8px}
+.topo nav a:hover{color:var(--texto);background:var(--cartao-2)}
+.botao-tema{margin-left:6px;display:inline-flex;align-items:center;gap:7px;background:var(--cartao);
+  color:var(--texto-2);border:1px solid var(--linha-2);border-radius:999px;padding:7px 13px;
+  font:600 13.5px var(--fonte);cursor:pointer}
+.botao-tema:hover{color:var(--texto);border-color:var(--texto-3)}
+
+/* ---------- estrutura ---------- */
+.envolt{max-width:1120px;margin-inline:auto;padding:34px 20px 56px}
+.hero{max-width:760px;margin-bottom:30px}
+.hero h1{font-size:clamp(32px,5.2vw,50px);line-height:1.08;letter-spacing:-.025em;margin:0 0 12px}
+.hero h1 em{font-style:normal;color:var(--acento)}
+.hero p{font-size:17.5px;color:var(--texto-2);margin:0 0 18px;max-width:64ch}
+.selos{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0;list-style:none}
+.selos li{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:650;color:var(--texto-2);
+  background:var(--cartao);border:1px solid var(--linha);border-radius:999px;padding:6px 12px}
+.selos svg{color:var(--verde-texto);flex:none}
+.grade{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:20px;align-items:start}
+.coluna{display:grid;gap:20px}
+.cartao{background:var(--cartao);border:1px solid var(--linha);border-radius:var(--raio);
+  padding:24px;box-shadow:var(--sombra)}
+.cartao>h2{font-size:19px;letter-spacing:-.01em;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+.passo{flex:none;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;
+  background:var(--acento);color:var(--sobre-acento);font-size:14px;font-weight:800}
+.cartao .desc{color:var(--texto-2);font-size:14.5px;margin:0 0 18px 37px}
+
+/* ---------- formulário ---------- */
+label{display:block;font-weight:650;font-size:14.5px;margin:16px 0 6px}
+label .opcional{color:var(--texto-3);font-weight:500}
+.ajuda{font-size:13.5px;color:var(--texto-3);margin:6px 0 0}
+input[type=text],input:not([type]),select,textarea{width:100%;padding:11px 13px;border-radius:var(--raio-p);
+  border:1px solid var(--linha-2);background:var(--campo);color:var(--texto);font:inherit;font-size:15px}
+textarea{resize:vertical;min-height:96px;font-family:var(--mono);font-size:13.5px;line-height:1.6}
+input:hover,select:hover,textarea:hover{border-color:var(--texto-3)}
+input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(--ouro) 55%,transparent);
+  outline-offset:0;border-color:var(--ouro)}
+.linha{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.arquivo{position:relative;display:flex;align-items:center;gap:13px;border:1.5px dashed var(--linha-2);
+  border-radius:var(--raio-p);padding:15px 16px;cursor:pointer;background:var(--cartao-2);margin:0;font-weight:600}
+.arquivo:hover{border-color:var(--acento)}
+.arquivo:focus-within{outline:3px solid color-mix(in srgb,var(--ouro) 55%,transparent);outline-offset:2px}
+.arquivo input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.arquivo svg{flex:none;color:var(--acento)}
+.arquivo .arq-nome{display:block;font-size:13.5px;color:var(--texto-3);font-weight:500;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:52ch}
+.arquivo.com-arquivo{border-style:solid;border-color:var(--verde)}
+.arquivo.com-arquivo svg{color:var(--verde-texto)}
+code{font-family:var(--mono);font-size:.92em;background:var(--cartao-2);border:1px solid var(--linha);
+  border-radius:6px;padding:1px 6px}
+
+/* ---------- botões e resultado ---------- */
+.acao{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:22px}
+button.principal{background:var(--acento);color:var(--sobre-acento);border:0;border-radius:12px;
+  padding:13px 24px;font:700 16px var(--fonte);cursor:pointer;display:inline-flex;align-items:center;gap:9px;
+  box-shadow:0 10px 24px color-mix(in srgb,var(--acento) 38%,transparent)}
+button.principal:hover{background:var(--acento-forte)}
+button.principal:active{transform:translateY(1px)}
+button.principal.sec{background:var(--verde);box-shadow:0 10px 24px color-mix(in srgb,var(--verde) 34%,transparent)}
+button:disabled{opacity:.55;cursor:wait;transform:none}
+.estado{margin-top:18px;border:1px solid var(--linha);border-radius:var(--raio-p);
+  background:var(--cartao-2);padding:14px 16px}
+.estado[hidden]{display:none}
+.estado-cab{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+.estado-cab .tempo{margin-left:auto;color:var(--texto-3);font:600 13px var(--mono)}
+.girando{width:17px;height:17px;flex:none;border-radius:50%;border:2.5px solid var(--linha-2);
+  border-top-color:var(--acento);animation:girar .8s linear infinite}
+@keyframes girar{to{transform:rotate(360deg)}}
+.barra{height:7px;border-radius:99px;background:var(--linha);overflow:hidden;margin:12px 0 4px}
+.barra i{display:block;height:100%;width:38%;border-radius:99px;background:var(--acento);
+  animation:deslizar 1.5s ease-in-out infinite alternate}
+.barra.pronta i{width:100%;animation:none;background:var(--verde)}
+@keyframes deslizar{from{transform:translateX(-30%)}to{transform:translateX(190%)}}
+details.log{margin-top:10px}
+details.log summary{cursor:pointer;font-size:13.5px;font-weight:650;color:var(--texto-2);padding:4px 0}
+pre{font-family:var(--mono);font-size:12.5px;line-height:1.55;background:var(--campo);color:var(--texto-2);
+  border:1px solid var(--linha);border-radius:var(--raio-p);padding:12px 14px;overflow:auto;
+  max-height:230px;white-space:pre-wrap;word-break:break-word;margin:8px 0 0}
+.baixas{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+.baixas:empty{display:none}
+.baixas a{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:700;font-size:14.5px;
+  color:var(--verde-texto);background:var(--ok-fundo);border:1px solid var(--verde);
+  border-radius:999px;padding:9px 16px}
+.baixas a:hover{filter:brightness(1.12)}
+.aviso{display:flex;gap:10px;align-items:flex-start;border-radius:var(--raio-p);padding:12px 14px;
+  margin-top:14px;font-size:14.5px;font-weight:600}
+.aviso[hidden]{display:none}
+.aviso.erro{background:var(--erro-fundo);color:var(--erro);border:1px solid var(--erro)}
+.aviso svg{flex:none;margin-top:2px}
+
+/* ---------- projetos ---------- */
+.projetos{display:grid;gap:10px}
+.projeto{display:flex;align-items:center;gap:12px;border:1px solid var(--linha);border-radius:12px;
+  padding:13px 15px;background:var(--cartao-2)}
+.projeto .info{min-width:0}
+.projeto b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.projeto .meta{font-size:13px;color:var(--texto-3)}
+.projeto .links{margin-left:auto;display:flex;gap:12px;flex:none;font-size:13.5px;font-weight:700}
+.projeto .links a{text-decoration:none}.projeto .links a:hover{text-decoration:underline}
+.pilula{flex:none;font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+  border-radius:999px;padding:4px 10px;border:1px solid var(--linha-2);color:var(--texto-2)}
+.pilula.pronto{color:var(--verde-texto);border-color:var(--verde);background:var(--ok-fundo)}
+.pilula.rodando{color:var(--ouro);border-color:var(--ouro)}
+.pilula.erro{color:var(--erro);border-color:var(--erro);background:var(--erro-fundo)}
+.vazio{text-align:center;color:var(--texto-3);padding:26px 16px;border:1.5px dashed var(--linha-2);border-radius:12px}
+.vazio svg{color:var(--texto-3);margin-bottom:8px}
+.vazio p{margin:0;font-size:14.5px}
+.rodape{border-top:1px solid var(--linha);margin-top:44px;padding:22px 20px 34px;
+  color:var(--texto-3);font-size:13.5px;text-align:center}
+.rodape b{color:var(--texto-2)}
+
+@media (max-width:900px){
+  .grade{grid-template-columns:1fr}
+  .topo nav a{display:none}
+  .envolt{padding:24px 14px 44px}.cartao{padding:19px}
+  .cartao .desc{margin-left:0}
+}
+@media (max-width:560px){
+  .linha{grid-template-columns:1fr}
+  .marca small{display:none}
+  button.principal{width:100%;justify-content:center}
+  .projeto{flex-wrap:wrap}.projeto .links{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  html{scroll-behavior:auto}
+  .barra i{width:100%}
+}
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="topo-int">
+    <a class="marca" href="/" aria-label="volkXiTi — início">
+      <svg width="38" height="38" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#14100d"/><path d="M26 18v24l20-12z" fill="#e4572e"/><rect x="14" y="49" width="36" height="4" rx="2" fill="#f3ead9"/><rect x="14" y="49" width="15" height="4" rx="2" fill="#e8b34b"/></svg>
+      <span><b>volk<span>XiTi</span></b><small>editor leve · Linux</small></span>
+    </a>
+    <nav aria-label="Seções">
+      <a href="#editar-secao">Editar vídeo</a>
+      <a href="#carrossel-secao">Carrossel</a>
+      <a href="#projetos-secao">Projetos</a>
+      <button class="botao-tema" id="tema" type="button" aria-label="Alternar tema claro e escuro">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <span id="tema-rotulo">Tema claro</span>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="envolt">
+  <div class="hero">
+    <h1>Seu vídeo pronto para postar, <em>sem sair da sua máquina.</em></h1>
+    <p>Legenda palavra a palavra, textos que pulam, zoom de impacto, música gerada por código e thumbnail — renderizado localmente com ffmpeg, numa fila leve que respeita um computador modesto.</p>
+    <ul class="selos">
+      <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Sem IA paga</li>
+      <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Sem mensalidade</li>
+      <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Funciona offline</li>
+      <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Zero dependências npm</li>
+      <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Só escuta em localhost</li>
+    </ul>
+  </div>
+
+  <div class="grade">
+    <div class="coluna">
+
+      <section class="cartao" id="editar-secao" aria-labelledby="titulo-editar">
+        <h2><span class="passo" aria-hidden="true">1</span><span id="titulo-editar">Editar um vídeo</span></h2>
+        <p class="desc">Envie o vídeo, a legenda se tiver, e o volkXiTi monta a edição por regras locais. Uma renderização por vez, para não travar a máquina.</p>
+
+        <label for="nome">Nome do projeto</label>
+        <input id="nome" type="text" placeholder="meu-video" autocomplete="off">
+        <p class="ajuda">Pode ter acento e espaço; vira o nome da pasta do projeto.</p>
+
+        <label for="video">Vídeo original</label>
+        <label class="arquivo" id="caixa-video">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg>
+          <span>Escolher vídeo<span class="arq-nome" id="video-nome">MP4, MOV ou WebM · até 2 GB</span></span>
+          <input id="video" type="file" accept="video/*,.mp4,.mov,.webm,.mkv" aria-describedby="video-nome">
+        </label>
+
+        <label for="srt">Legenda .srt <span class="opcional">(opcional)</span></label>
+        <label class="arquivo" id="caixa-srt">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h4M7 15.5h7M14.5 12H17"/></svg>
+          <span>Escolher legenda<span class="arq-nome" id="srt-nome">Vira a legenda palavra a palavra</span></span>
+          <input id="srt" type="file" accept=".srt" aria-describedby="srt-nome">
+        </label>
+
+        <div class="linha">
+          <div>
+            <label for="musica">Música gerada</label>
+            <select id="musica">
+              <option value="">Sem música</option><option value="suave">Suave</option>
+              <option value="alegre">Alegre</option><option value="lofi">Lo-fi</option>
+              <option value="epica">Épica</option><option value="divertida">Divertida</option>
+              <option value="relax">Relax</option>
+            </select>
+          </div>
+          <div>
+            <label for="formato">Formato de saída</label>
+            <select id="formato">
+              <option value="">Vertical 9:16 · 1080×1920</option>
+              <option value="h">Horizontal 16:9 · 1920×1080</option>
+            </select>
+          </div>
+        </div>
+
+        <label for="carimbos">Textos que pulam <span class="opcional">(opcional)</span></label>
+        <textarea id="carimbos" rows="4" spellcheck="false"
+          placeholder="2.5|ATENÇÃO|vermelho&#10;8|PASSOU!|verde"></textarea>
+        <p class="ajuda">Um por linha, no formato <code>segundo|TEXTO|cor</code> — cores: verde, vermelho, branco, ouro.
+        Vazio = montagem automática a partir da legenda. Na legenda, palavra entre <code>*asteriscos*</code> também vira texto que pula.</p>
+
+        <div class="acao">
+          <button class="principal" id="editar" type="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            Editar agora
+          </button>
+          <span class="ajuda" style="margin:0">Local, sem IA. Vídeo de 60 s leva alguns minutos.</span>
+        </div>
+
+        <div class="aviso erro" id="erro-editar" role="alert" hidden></div>
+        <div class="estado" id="estado-editar" hidden>
+          <div class="estado-cab"><span class="girando" id="girando-editar" aria-hidden="true"></span>
+            <span id="estado-editar-texto" role="status">Preparando…</span>
+            <span class="tempo" id="tempo-editar" aria-hidden="true"></span></div>
+          <div class="barra" id="barra-editar" role="progressbar" aria-label="Progresso da edição"><i></i></div>
+          <details class="log"><summary>Ver registro detalhado</summary><pre id="log" aria-live="polite"></pre></details>
+          <div class="baixas" id="links"></div>
+        </div>
+      </section>
+
+      <section class="cartao" id="carrossel-secao" aria-labelledby="titulo-carrossel">
+        <h2><span class="passo" aria-hidden="true">2</span><span id="titulo-carrossel">Carrossel para o feed</span></h2>
+        <p class="desc">Slides 1080×1350 com capa e legenda do post, gerados na pasta do projeto acima.</p>
+        <label for="ctitulo">Título da capa</label>
+        <input id="ctitulo" type="text" placeholder="Título do carrossel" autocomplete="off">
+        <label for="cslides">Slides</label>
+        <input id="cslides" type="text" placeholder="Primeiro ponto | Segundo ponto | Conclusão" autocomplete="off">
+        <p class="ajuda">Separe os slides com <code>|</code>. O título vira a capa; cada trecho vira um slide.</p>
+        <div class="acao">
+          <button class="principal sec" id="carrossel" type="button">Gerar carrossel</button>
+        </div>
+        <div class="aviso erro" id="erro-carrossel" role="alert" hidden></div>
+        <div class="estado" id="estado-carrossel" hidden>
+          <div class="estado-cab"><span class="girando" id="girando-carrossel" aria-hidden="true"></span>
+            <span id="estado-carrossel-texto" role="status">Gerando…</span>
+            <span class="tempo" id="tempo-carrossel" aria-hidden="true"></span></div>
+          <div class="barra" id="barra-carrossel" role="progressbar" aria-label="Progresso do carrossel"><i></i></div>
+          <details class="log"><summary>Ver registro detalhado</summary><pre id="clog" aria-live="polite"></pre></details>
+          <div class="baixas" id="clinks"></div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="coluna">
+      <section class="cartao" id="projetos-secao" aria-labelledby="titulo-projetos">
+        <h2><span id="titulo-projetos">Seus projetos</span></h2>
+        <p class="desc" style="margin-left:0">Guardados na pasta <code>projetos/</code>, só nesta máquina.</p>
+        <div class="projetos" id="projetos" aria-live="polite">
+          <div class="vazio"><p>Carregando projetos…</p></div>
+        </div>
+      </section>
+
+      <section class="cartao" aria-labelledby="titulo-como">
+        <h2><span id="titulo-como">Como funciona</span></h2>
+        <p class="desc" style="margin-left:0">O motor é ffmpeg puro: legenda animada, zoom, música e efeitos gerados por código, áudio normalizado em −14 LUFS. Nada sai do seu computador e nenhuma conta é necessária.</p>
+        <p class="desc" style="margin-left:0">Sem legenda pronta? Importe um <code>.srt</code> de qualquer editor, ou use a transcrição opcional com Whisper pequeno pelo terminal.</p>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<footer class="rodape">
+  <b>volkXiTi 0.3.0</b> · versão leve para Linux, baseada no VolktraEditor · licença AGPL-3.0 ·
+  roda 100% local em <code>localhost:4610</code>
+</footer>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* mesmo idSeguro do servidor: acento some, espaço vira hífen, sem hífen nas pontas */
+const idDe = (nome) => String(nome || 'meu-video').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  .replace(/[^a-z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'video';
+const mb = (b) => (b / 1024 / 1024).toFixed(1).replace('.', ',') + ' MB';
+const relogio = (ms) => { const s = Math.floor(ms / 1000);
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+/* tema claro/escuro (preferência só desta tela, guardada no navegador) */
+const rotuloTema = () => { $('tema-rotulo').textContent =
+  document.documentElement.dataset.tema === 'escuro' ? 'Tema claro' : 'Tema escuro'; };
+rotuloTema();
+$('tema').addEventListener('click', () => {
+  const novo = document.documentElement.dataset.tema === 'escuro' ? 'claro' : 'escuro';
+  document.documentElement.dataset.tema = novo;
+  try { localStorage.setItem('volkxiti-tema', novo); } catch (e) { /* sem persistência, tudo bem */ }
+  rotuloTema();
+});
+
+/* nome do arquivo escolhido dentro da caixa de envio */
+for (const [campo, caixa, rotulo, padrao] of [
+  ['video', 'caixa-video', 'video-nome', 'MP4, MOV ou WebM · até 2 GB'],
+  ['srt', 'caixa-srt', 'srt-nome', 'Vira a legenda palavra a palavra'],
+]) {
+  $(campo).addEventListener('change', () => {
+    const arq = $(campo).files[0];
+    $(caixa).classList.toggle('com-arquivo', !!arq);
+    $(rotulo).textContent = arq ? arq.name + ' · ' + mb(arq.size) : padrao;
+  });
+}
+
+async function pedir(url, op) {
+  const r = await fetch(url, op);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.erro || ('o servidor respondeu ' + r.status));
+  return d;
+}
+function mostrarErro(id, mensagem) {
+  const caixa = $(id);
+  caixa.hidden = !mensagem;
+  caixa.innerHTML = mensagem
+    ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3.5v.5"/></svg><span>' + esc(mensagem) + '</span>'
+    : '';
+}
+const iconeBaixar = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>';
+
+/* acompanha um trabalho na fila até pronto/erro, com tempo decorrido */
+async function acompanhar(id, ui, aoTerminar, campo) {
+  campo = campo || 'trabalho';
+  const inicio = Date.now();
+  const tique = setInterval(() => { ui.tempo.textContent = relogio(Date.now() - inicio); }, 500);
+  try {
+    while (Date.now() - inicio < 60 * 60 * 1000) {
+      await new Promise((r) => setTimeout(r, 2000));
+      let ps;
+      try { ps = await pedir('/api/projetos'); }
+      catch (e) { ui.texto.textContent = 'Perdi contato com o servidor — ele continua aberto no terminal?'; continue; }
+      const p = ps.find((x) => x.id === id);
+      if (!p) { ui.texto.textContent = 'O projeto "' + id + '" não apareceu no servidor. Veja o terminal do volkXiTi.'; return; }
+      const trab = p[campo] || {};
+      ui.log.textContent = trab.log || '';
+      ui.log.scrollTop = ui.log.scrollHeight;
+      ui.texto.textContent = { 'na fila': 'Na fila (uma renderização por vez)…',
+        rodando: 'Renderizando… pode levar minutos.', pronto: 'Pronto.',
+        erro: 'Não deu certo.' }[trab.estado] || 'Aguardando…';
+      if (trab.estado === 'pronto' || trab.estado === 'erro') {
+        ui.barra.classList.toggle('pronta', trab.estado === 'pronto');
+        ui.girando.hidden = true;
+        listar(); aoTerminar(p); return;
+      }
+    }
+    ui.texto.textContent = 'Demorou mais de 1 hora. Veja o terminal do volkXiTi.';
+  } finally { clearInterval(tique); }
+}
+const uiDe = (sufixo) => ({ texto: $('estado-' + sufixo + '-texto'), tempo: $('tempo-' + sufixo),
+  barra: $('barra-' + sufixo), girando: $('girando-' + sufixo),
+  log: $(sufixo === 'editar' ? 'log' : 'clog') });
+function comecar(sufixo, texto) {
+  $('estado-' + sufixo).hidden = false;
+  const ui = uiDe(sufixo);
+  ui.barra.classList.remove('pronta'); ui.girando.hidden = false;
+  ui.texto.textContent = texto; ui.tempo.textContent = '0:00'; ui.log.textContent = '';
+  return ui;
+}
+
+$('editar').addEventListener('click', async () => {
+  const btn = $('editar');
+  mostrarErro('erro-editar', '');
+  const arq = $('video').files[0];
+  if (!arq) { mostrarErro('erro-editar', 'Escolha o vídeo original antes de editar.'); $('video').focus(); return; }
+  if (arq.size > 2 * 1024 * 1024 * 1024) {
+    mostrarErro('erro-editar', 'Vídeo maior que 2 GB: corte ou reduza antes de enviar.'); return; }
+  const srt = $('srt').files[0];
+  if (srt && srt.size > 5 * 1024 * 1024) {
+    mostrarErro('erro-editar', 'Legenda .srt maior que 5 MB: isso não parece um arquivo .srt.'); return; }
+  btn.disabled = true; $('links').innerHTML = '';
+  const ui = comecar('editar', 'Enviando o vídeo (' + mb(arq.size) + ')…');
+  try {
+    const id = idDe($('nome').value);
+    const up = await pedir('/api/projetos/' + id + '/video', { method: 'PUT', body: arq });
+    ui.log.textContent += 'Vídeo recebido' + (up.duracao ? ' (' + up.duracao + ' s)' : '') + '.\n';
+    if (srt) {
+      ui.texto.textContent = 'Importando a legenda…';
+      await pedir('/api/projetos/' + id + '/srt', { method: 'PUT', body: srt });
+      ui.log.textContent += 'Legenda importada.\n';
+    }
+    ui.texto.textContent = 'Entrando na fila de renderização…';
+    await pedir('/api/projetos/' + id + '/editar', { method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ musica: $('musica').value, horizontal: $('formato').value === 'h',
+        carimbos: $('carimbos').value, titulo: $('nome').value || id }) });
+    await acompanhar(id, ui, (p) => {
+      if (p.trabalho && p.trabalho.estado === 'erro') {
+        mostrarErro('erro-editar', 'A edição não deu certo — o motivo está no registro detalhado acima.'); return; }
+      $('links').innerHTML =
+        '<a href="/api/projetos/' + id + '/arquivo/video_editado.mp4">' + iconeBaixar + 'Baixar vídeo pronto</a>' +
+        (p.temSrt ? '<a href="/api/projetos/' + id + '/arquivo/legenda.srt">' + iconeBaixar + 'Baixar legenda.srt</a>' : '') +
+        (p.temThumb ? '<a href="/api/projetos/' + id + '/arquivo/thumb.jpg">' + iconeBaixar + 'Baixar thumbnail</a>' : '');
+    });
+  } catch (e) {
+    ui.girando.hidden = true; ui.texto.textContent = 'Não deu certo.';
+    mostrarErro('erro-editar', e.message);
+  } finally { btn.disabled = false; }
+});
+
+$('carrossel').addEventListener('click', async () => {
+  const btn = $('carrossel');
+  mostrarErro('erro-carrossel', '');
+  if (!$('ctitulo').value.trim()) {
+    mostrarErro('erro-carrossel', 'Dê um título (capa) para o carrossel.'); $('ctitulo').focus(); return; }
+  if (!$('cslides').value.trim()) {
+    mostrarErro('erro-carrossel', 'Escreva pelo menos um slide, separados por |.'); $('cslides').focus(); return; }
+  btn.disabled = true; $('clinks').innerHTML = '';
+  const ui = comecar('carrossel', 'Gerando os slides…');
+  try {
+    const id = idDe($('nome').value);
+    await pedir('/api/projetos/' + id + '/carrossel', { method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ titulo: $('ctitulo').value, slides: $('cslides').value }) });
+    await acompanhar(id, ui, (p) => {
+      if (p.trabalhoCarrossel && p.trabalhoCarrossel.estado === 'erro') {
+        mostrarErro('erro-carrossel', 'O carrossel não deu certo — o motivo está no registro detalhado acima.'); return; }
+      $('clinks').innerHTML = (p.slides || []).map((s) =>
+        '<a href="/api/projetos/' + id + '/arquivo/carrossel/' + s + '">' + iconeBaixar + esc(s) + '</a>').join('') +
+        '<a href="/api/projetos/' + id + '/arquivo/carrossel/legenda.txt">' + iconeBaixar + 'legenda.txt</a>';
+    }, 'trabalhoCarrossel');
+  } catch (e) {
+    ui.girando.hidden = true; ui.texto.textContent = 'Não deu certo.';
+    mostrarErro('erro-carrossel', e.message);
+  } finally { btn.disabled = false; }
+});
+
+async function listar() {
+  try {
+    const ps = await pedir('/api/projetos');
+    if (!ps.length) {
+      $('projetos').innerHTML = '<div class="vazio">' +
+        '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>' +
+        '<p>Nenhum projeto ainda.<br>Edite o primeiro vídeo ao lado.</p></div>';
+      return;
+    }
+    $('projetos').innerHTML = ps.map((p) => {
+      const estado = (p.trabalho && p.trabalho.estado) || (p.pronto ? 'pronto' : 'sem vídeo');
+      const classe = estado === 'pronto' ? 'pronto' : estado === 'erro' ? 'erro'
+        : (estado === 'rodando' || estado === 'na fila') ? 'rodando' : '';
+      const meta = [p.pronto ? 'vídeo pronto' : 'sem vídeo pronto',
+        (p.slides || []).length ? p.slides.length + ' slide(s) de carrossel' : ''].filter(Boolean).join(' · ');
+      return '<div class="projeto"><div class="info"><b>' + esc(p.id) + '</b>' +
+        '<span class="meta">' + esc(meta) + '</span></div>' +
+        '<span class="pilula ' + classe + '">' + esc(estado) + '</span>' +
+        '<span class="links">' +
+        (p.pronto ? '<a href="/api/projetos/' + encodeURIComponent(p.id) + '/arquivo/video_editado.mp4">vídeo</a>' : '') +
+        (p.temThumb ? '<a href="/api/projetos/' + encodeURIComponent(p.id) + '/arquivo/thumb.jpg">thumbnail</a>' : '') +
+        '</span></div>';
+    }).join('');
+  } catch (e) {
+    $('projetos').innerHTML = '<div class="vazio"><p>Não consegui listar os projetos: ' + esc(e.message) + '</p></div>';
+  }
+}
+listar();
+</script>
+</body>
+</html>

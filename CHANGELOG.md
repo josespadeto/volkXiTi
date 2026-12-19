@@ -1,0 +1,83 @@
+# Changelog — volkXiTi
+
+Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/).
+Versões seguem [SemVer](https://semver.org/lang/pt-BR/) enquanto o projeto
+está em 0.x: mudanças de comportamento podem vir em qualquer versão menor.
+
+## [0.3.0] — 2026-12-19
+
+Aparência e apresentação em padrão profissional, sem perder a leveza.
+
+### Adicionado
+- Interface redesenhada: identidade própria (marca e favicon em SVG),
+  tema claro/escuro com preferência salva e respeito ao sistema,
+  caixas de envio com nome/tamanho do arquivo, progresso com tempo
+  decorrido, registro detalhado recolhível, downloads como botões,
+  lista de projetos com estado, telas vazias desenhadas.
+- Acessibilidade: contraste AA nos dois temas, foco visível, navegação
+  por teclado, `aria-label`/`role` nos estados, `prefers-reduced-motion`.
+- Erros de validação na própria tela (sem `alert`), em português claro.
+- `CHANGELOG.md`, `CONTRIBUTING.md`, README completo com instalação em
+  3 comandos, arquitetura, segurança e limites honestos.
+- `npm test` (teste rápido de sanidade), `npm start`, `npm run exemplo`;
+  `--help`/`--version` na interface; versão exposta em `/api/info`.
+
+### Alterado
+- `package.json` com metadados completos (descrição, licença, engines,
+  scripts). Nenhuma dependência npm foi adicionada — continua zero.
+
+### Corrigido
+- Em pasta com espaços/acentos no caminho, `motor/srt.mjs` e
+  `motor/montar.mjs` não executavam (comparação frágil de
+  `import.meta.url`): `.srt` malformado era aceito em silêncio e a edição
+  falhava. Guard corrigido para o mesmo padrão dos demais módulos e
+  coberto pelo re-teste completo em pasta com espaços.
+
+## [0.2.0] — 2026-12-19
+
+Auditoria QA completa, com correção direta de tudo que foi encontrado.
+
+### Corrigido
+- Upload do vídeo ia inteiro para a RAM: agora grava em fluxo no disco,
+  com limite de 2 GB e erro claro, e o servidor segue vivo.
+- Editar sem vídeo travava a tela: agora responde pedindo o vídeo.
+- Nome de projeto com acento/espaço quebrava o acompanhamento:
+  normalização unificada entre tela e servidor.
+- Vídeo inválido, `edicao.json` quebrado e pasta inexistente derrubavam
+  o motor com erro críptico: mensagens em português, sem stack trace.
+- Porta ocupada/abrir duas vezes: detecta o volkXiTi já aberto e só abre
+  o navegador; outro programa na porta é explicado com alternativa.
+- `.srt` malformado era aceito em silêncio e o vídeo saía sem legenda:
+  recusa preservando a legenda boa; trata milissegundo curto, bloco
+  invertido e tags de posição.
+- Asterisco da marcação aparecia na legenda; voltar para vertical ou
+  tirar a música não pegava; volume fora do padrão (agora ~−14 LUFS).
+- Segurança local: só localhost com Host/Origin conferidos, sem expor
+  caminho absoluto, download restrito aos arquivos gerados, pasta
+  `premium/` não carrega mais código.
+- Carrossel sem erro/download visível e lendo estado da edição anterior.
+- Cor inválida, injeção de comando via texto, legenda comprida
+  estourando a tela, `.srt` gerado com sobreposição, vídeo acima de
+  30 min recusado com explicação, fonte ausente com fallback do sistema,
+  instalador conferindo filtros/codec do ffmpeg, `.gitignore` criado.
+
+## [0.1.0] — 2026-12-19
+
+Primeira versão do volkXiTi: fork leve do VolktraEditor para Linux.
+
+### Adicionado
+- Motor de edição em ffmpeg reaproveitado: legenda palavra a palavra,
+  textos que pulam, zoom, exportação 9:16 e 16:9.
+- Zero dependências npm (original: ~419 MB): só Node 20+ e ffmpeg.
+- Sem Claude Code: montagem automática por regras + edição manual na tela.
+- Legenda por `.srt` importado; Whisper `tiny` opcional e sob demanda.
+- 6 receitas de música e 6 efeitos próprios gerados por código.
+- Carrossel e thumbnail em ffmpeg puro (sem Playwright).
+- Interface local enxuta (porta 4610) e scripts Linux de
+  instalar/abrir/atualizar; fonte livre Montserrat 900 (OFL).
+- Renderização sequencial, x264 `veryfast`, CRF 20, 3 threads —
+  pensada para máquina com ~7,6 GiB de RAM e GPU antiga sem NVENC.
+
+[0.3.0]: https://github.com/o-dev-oculto/volktra-editor
+[0.2.0]: https://github.com/o-dev-oculto/volktra-editor
+[0.1.0]: https://github.com/o-dev-oculto/volktra-editor

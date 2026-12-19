@@ -1,0 +1,99 @@
+{
+ "video": "original.mp4",
+ "saida": "video_editado.mp4",
+ "correcoes": {
+  "12": "Palavra certa",
+  "13": "",
+  "20": {
+   "t0": 7.05,
+   "t1": 7.25
+  },
+  "31": {
+   "w": "Duas palavras",
+   "t0": 12.1,
+   "t1": 12.6
+  }
+ },
+ "carimbos": [
+  {
+   "t": 7.9,
+   "ate": 9.6,
+   "txt": "BUGOU?",
+   "cor": "vermelho",
+   "som": "erro",
+   "zoom": 0.08
+  },
+  {
+   "t": 11.06,
+   "ate": 12.9,
+   "txt": "TESTE 1|PASSOU!",
+   "cor": "verde",
+   "som": "ding",
+   "zoom": 0.12
+  },
+  {
+   "t": 16.36,
+   "ate": 18.2,
+   "txt": "TESTE 2|GANGORRA",
+   "cor": "branco",
+   "som": "whoosh",
+   "zoom": 0.06
+  },
+  {
+   "t": 23.22,
+   "ate": 25,
+   "txt": "PASSOU!",
+   "cor": "verde",
+   "som": "ding",
+   "zoom": 0.12
+  },
+  {
+   "t": 25.84,
+   "ate": 27.4,
+   "txt": "TESTE 3|BALANÇA",
+   "cor": "branco",
+   "som": "whoosh",
+   "zoom": 0.06
+  },
+  {
+   "t": 27.56,
+   "ate": 29.4,
+   "txt": "PASSOU!",
+   "cor": "verde",
+   "som": "ding",
+   "zoom": 0.12
+  },
+  {
+   "t": 31.06,
+   "ate": 33.2,
+   "txt": "TESTE 4|PASSOU!",
+   "cor": "verde",
+   "som": "ding",
+   "zoom": 0.12
+  },
+  {
+   "t": 37.15,
+   "ate": 38.7,
+   "txt": "BÔNUS",
+   "cor": "branco",
+   "som": "whoosh",
+   "zoom": 0.06
+  },
+  {
+   "t": 40.4,
+   "ate": 43.6,
+   "txt": "PASSOU EM|TUDO!",
+   "cor": "verde",
+   "som": "ding3",
+   "zoom": 0.15
+  },
+  {
+   "t": 44.58,
+   "txt": "NOTA A+",
+   "cor": "ouro",
+   "som": "boom",
+   "zoom": 0.18,
+   "final": true
+  }
+ ]
+}

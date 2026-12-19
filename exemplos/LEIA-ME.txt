@@ -1,0 +1,19 @@
+EXEMPLOS DO volkXiTi
+====================
+
+Cada pasta é um modelo de "edicao.json" (os ajustes de um vídeo) que o motor
+do volkXiTi realmente roda:
+
+  somente-video   a fala já está no vídeo (legenda, textos que pulam, zoom, efeitos)
+  video-narracao  vídeo + narração gravada por você, com música de fundo
+
+Como usar: copie o edicao.json para projetos/video-NOME/, ponha o vídeo
+original.mp4 (e narracao.mp3, se for o caso) na mesma pasta, importe a
+legenda com  node motor/srt.mjs --pasta video-NOME --srt legenda.srt
+e renderize com  node motor/editar.mjs --pasta video-NOME
+
+Carrossel e thumbnail não usam edicao.json:
+  node motor/carrossel.mjs --pasta video-NOME --titulo "Capa" --slides "Um|Dois|Três"
+  node motor/thumbnail.mjs --pasta video-NOME --texto "TÍTULO"
+
+Seus vídeos ficam na pasta "projetos", não aqui.
