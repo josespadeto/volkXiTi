@@ -12,7 +12,7 @@
 //   video      arquivo original (na pasta do vídeo)
 //   orientacao (opcional) "vertical" (padrão, 1080x1920) | "horizontal" (1920x1080, YouTube longo)
 //   encaixe    (opcional) "cortar" (preenche a tela) | "fundo-borrado" (vídeo inteiro + fundo borrado);
-//              padrão: automático (fundo borrado quando a proporção do original não bate com a saída)
+//              padrão: "cortar" (preenche a tela de saída; vídeo horizontal em 9:16 vira vertical de verdade)
 //   saida      nome do vídeo pronto (padrão video_editado.mp4)
 //   correcoes  { "índice da palavra": "texto" | "" (apaga) | { w, t0, t1 } }
 //   carimbos   [ { t, ate, txt ("LINHA 1|LINHA 2"), cor (verde|vermelho|branco|ouro),
@@ -185,8 +185,12 @@ if (RECORTE) { console.log(`Recorte: área de ${RECORTE.cw}x${RECORTE.ch} em (${
 const CROP_RECORTE = RECORTE ? `crop=${RECORTE.cw}:${RECORTE.ch}:${RECORTE.cx}:${RECORTE.cy},` : '';
 const PEQUENO = !res || Math.min(VW, VH) < Math.min(W, H) * 0.75; // vídeo de baixa resolução: aumenta e dá nitidez
 // vídeo com proporção diferente da saída (ex.: horizontal num Short): fica inteiro no meio, com fundo borrado
-const ENCAIXE = CFG.encaixe ?? (Math.abs(Math.log((VW / VH) / (W / H))) > 0.1 ? 'fundo-borrado' : 'cortar');
-if (ENCAIXE === 'fundo-borrado') console.log(`Vídeo ${VW}x${VH} em saída ${W}x${H}: vai com fundo borrado (use "encaixe": "cortar" para preencher a tela).`);
+// padrão: PREENCHER a tela de saída (cortar o excesso) — vídeo horizontal em saída 9:16
+// vira vertical de verdade, não uma faixa deitada no meio. "fundo-borrado" é opção explícita.
+const ENCAIXE = CFG.encaixe === 'fundo-borrado' ? 'fundo-borrado' : 'cortar';
+if (Math.abs(Math.log((VW / VH) / (W / H))) > 0.1) console.log(ENCAIXE === 'fundo-borrado'
+  ? `Vídeo ${VW}x${VH} em saída ${W}x${H}: inteiro no meio, com fundo borrado (encaixe fundo-borrado).`
+  : `Vídeo ${VW}x${VH} em saída ${W}x${H}: preenchendo a tela, cortando o excesso (encaixe cortar).`);
 
 // ------------------------------------------------------------------ webcam por cima (picture-in-picture)
 // "webcam": { arquivo, modo: "acompanhar" (vídeo inteiro, no mesmo tempo) | "loop" (clipe curto repetindo o vídeo todo),
@@ -252,7 +256,7 @@ const WEBCAM = (() => {
 
 // ------------------------------------------------------------------ palavras corrigidas
 const ARQ_PAL = path.join(PASTA, CFG.palavras || (ENXUTO ? 'palavras_enxuto.json' : 'palavras.json'));
-if (!fs.existsSync(ARQ_PAL)) console.log('Aviso: sem palavras.json — o vídeo sai sem legenda.');
+if (!fs.existsSync(ARQ_PAL)) console.log('AVISO: sem legenda importada (.srt) — o vídeo sai SEM legenda na tela. Importe um .srt na interface para ter legenda palavra a palavra.');
 const { palavras: brutas, corrigido } = (() => {
   if (!fs.existsSync(ARQ_PAL)) return { palavras: [] };
   try { const d = JSON.parse(fs.readFileSync(ARQ_PAL, 'utf8')); return { palavras: Array.isArray(d.palavras) ? d.palavras : [], corrigido: d.corrigido }; }
@@ -376,7 +380,7 @@ ScaledBorderAndShadow: yes
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Leg,${LEG_FONTE},${LEG_TAM},${COR_TXT.slice(0, -1)},&H00FFFFFF,${corAss(TEMA.contorno).slice(0, -1)},&H90000000,0,0,0,0,100,100,0,0,1,${LEG_CONTORNO},5,5,60,60,0,1
 Style: Caixa,Arial,10,${COR_DEST.slice(0, -1)},&H00FFFFFF,&H00000000,&H90000000,0,0,0,0,100,100,0,0,1,0,6,5,0,0,0,1
-Style: Carimbo,Montserrat Black,${CARIMBO_TAM},&H00FFFFFF,&H00FFFFFF,&H00000000,&HA0000000,0,0,0,0,100,100,0,0,1,11,7,5,40,40,0,1
+Style: Carimbo,${LEG_FONTE},${CARIMBO_TAM},&H00FFFFFF,&H00FFFFFF,&H00000000,&HA0000000,0,0,0,0,100,100,0,0,1,11,7,5,40,40,0,1
 Style: Flash,Arial,10,&H00FFFFFF,&H00FFFFFF,&H00FFFFFF,&H00FFFFFF,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1
 ${EL ? EL.estilos.join('\n') + '\n' : ''}
 [Events]
@@ -539,7 +543,7 @@ fs.rmSync(PARCIAL, { force: true }); // resto de renderização interrompida
 for (const [cod, ...op] of codecs) {
   console.log('Gravando com', cod, '...');
   const r = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-i', path.join(PASTA, VIDEO), '-i', 'efeitos.wav', ...entradasAudio, '-filter_complex_script', 'filtro.txt',
-    '-map', '[v]', '-map', '[a]', '-c:v', cod, ...op, '-pix_fmt', 'yuv420p', '-r', String(FPS), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', PARCIAL], { cwd: TRAB, stdio: ['ignore', 'inherit', 'inherit'] });
+    '-map', '[v]', '-map', '[a]', '-c:v', cod, ...op, '-pix_fmt', 'yuv420p', '-r', String(FPS), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-metadata:s:v', 'rotate=0', '-movflags', '+faststart', PARCIAL], { cwd: TRAB, stdio: ['ignore', 'inherit', 'inherit'] });
   if (r.status === 0) {
     ajustarVolume(PARCIAL);
     if (VINHETAS[0] || VINHETAS[1]) colocarVinhetas(PARCIAL, cod, op);

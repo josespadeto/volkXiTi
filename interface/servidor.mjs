@@ -16,7 +16,7 @@ import zlib from 'node:zlib';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const VERSAO = '0.4.0';
+export const VERSAO = '0.4.1';
 const MODO_CELULAR = process.argv.includes('--celular') || process.env.VOLKXITI_CELULAR === '1';
 if (process.argv.includes('--version') || process.argv.includes('-v')) {
   console.log('volkXiTi ' + VERSAO);
@@ -426,10 +426,17 @@ const servidor = http.createServer(async (req, res) => {
         return { t: tempo, ate: tempo + 1.7, txt: (txt || '').toUpperCase().slice(0, 60),
           cor: CORES_OK.includes(String(cor || '').toLowerCase()) ? String(cor).toLowerCase() : 'verde', som: 'ding', zoom: 0.1 };
       }).filter((c) => c.txt);
+      const encaixe = op.encaixe === 'fundo-borrado' ? 'fundo-borrado' : 'cortar';
+      if (op.semLegenda) { // confirmou na tela: não reaproveita legenda de edição anterior
+        fs.rmSync(path.join(pasta, 'palavras.json'), { force: true });
+        fs.rmSync(path.join(pasta, 'legenda.srt'), { force: true });
+      }
       enfileirar(id, async (log) => {
+        if (op.semLegenda) log('Sem legenda .srt: o vídeo sai SEM legenda na tela.\n');
         await rodar(['motor/montar.mjs', '--pasta', 'video-' + id,
           ...(op.musica ? ['--musica', String(op.musica)] : ['--sem-musica']),
-          ...(op.horizontal ? ['--horizontal'] : ['--vertical']), '--refazer'], log);
+          ...(op.horizontal ? ['--horizontal'] : ['--vertical']),
+          '--encaixe', encaixe, '--refazer'], log);
         if (carimbos.length) {
           const arq = path.join(pasta, 'edicao.json');
           const ed = JSON.parse(fs.readFileSync(arq, 'utf8')); ed.carimbos = carimbos;

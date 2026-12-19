@@ -4,6 +4,29 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 Versões seguem [SemVer](https://semver.org/lang/pt-BR/) enquanto o projeto
 está em 0.x: mudanças de comportamento podem vir em qualquer versão menor.
 
+## [0.4.1] — 2026-12-19
+
+Correção dos problemas relatados no primeiro vídeo real: saída 9:16
+“deitada” e legendas ausentes.
+
+### Corrigido
+- Enquadramento padrão agora é **preencher a tela** (`encaixe: cortar`):
+  vídeo horizontal em saída vertical 9:16 vira vertical de verdade,
+  cortando o excesso, em vez de ficar como faixa deitada no meio com
+  fundo borrado. O fundo borrado continua disponível como opção
+  explícita no novo seletor “Enquadramento” da interface.
+- Sem legenda `.srt`, a interface agora avisa antes de renderizar que
+  o vídeo sai **sem legenda** e pede confirmação; confirmando, a
+  legenda de edição anterior não é reaproveitada. O motor também
+  avisa em destaque no registro.
+- Clone sem as fontes `.ttf` (GitHub não recebe os binários) não
+  quebra mais: usa fonte do sistema (DejaVu/Liberation/Arial) e a
+  legenda continua aparecendo.
+- Metadado de rotação removido da saída, para o player não deitar
+  o vídeo pronto.
+- Teste de regressão de renderização (`npm run test:render`):
+  dimensões 9:16/16:9 e legenda queimada no quadro.
+
 ## [0.4.0] — 2026-12-19
 
 Modo celular protegido: o telefone controla, o PC renderiza.

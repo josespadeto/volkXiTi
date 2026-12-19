@@ -8,7 +8,7 @@ textos que pulam, música gerada por código e exportação local.**
 Sem IA paga · sem mensalidade · sem conta · funciona offline ·
 zero dependências npm · feito para computador modesto
 
-![versão](https://img.shields.io/badge/vers%C3%A3o-0.4.0-e4572e)
+![versão](https://img.shields.io/badge/vers%C3%A3o-0.4.1-e4572e)
 ![licença](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-2e6b53)
 ![Node](https://img.shields.io/badge/Node-20%2B-3d7a63)
 ![dependências npm](https://img.shields.io/badge/depend%C3%AAncias%20npm-0-e8b34b)
@@ -88,10 +88,11 @@ npm test                       # sanidade: sintaxe + legenda .srt
 
 | Recurso | Como funciona |
 |---|---|
-| **Legenda palavra a palavra** | Importe um `.srt` e cada palavra acende no seu tempo; sai também o `legenda.srt` final |
+| **Legenda palavra a palavra** | Importe um `.srt` e cada palavra acende no seu tempo; sai também o `legenda.srt` final. Sem `.srt`, o vídeo sai sem legenda e a tela avisa antes |
 | **Textos que pulam** | Marque `segundo\|TEXTO\|cor` na tela, ou deixe a montagem automática por regras; palavra entre `*asteriscos*` na legenda também vira destaque |
 | **Zoom de impacto** | Punch-in nos textos de destaque e no começo do vídeo |
 | **Música e efeitos** | 6 receitas de música e 6 efeitos gerados por código (suave, alegre, lo-fi, épica, divertida, relax) — sem baixar nada, sem direito autoral de terceiros |
+| **Enquadramento** | Padrão: preencher a tela cortando o excesso (horizontal vira 9:16 de verdade); opção de vídeo inteiro com fundo borrado |
 | **Exportação** | MP4 H.264 + AAC, vertical 1080×1920 (9:16) ou horizontal 1920×1080 (16:9), áudio normalizado em −14 LUFS |
 | **Thumbnail e capa** | 1280×720 para YouTube, capa vertical para Reels/TikTok |
 | **Carrossel** | Slides 1080×1350 com capa e legenda do post pronta |

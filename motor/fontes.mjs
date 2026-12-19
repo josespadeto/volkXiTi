@@ -56,8 +56,27 @@ export function lerNomes(arq) {
 // Usado pelo editar.mjs para desenhar a "caixa" atrás da palavra falada no lugar certo.
 // px de uma medida da fonte = medida * tamanhoDaLegenda / (winAscent + winDescent)  (é assim que o libass escala)
 const cacheMet = new Map();
+// fontes do sistema usadas quando o .ttf da biblioteca não veio (clone do GitHub sem binários)
+const FONTES_SISTEMA = [
+  '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+  '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',
+  '/usr/share/fonts/TTF/DejaVuSans-Bold.ttf',
+  'C:\\Windows\\Fonts\\arialbd.ttf',
+  'C:\\Windows\\Fonts\\segoeuib.ttf',
+  '/System/Library/Fonts/Supplemental/Arial Bold.ttf',
+];
+export function resolverArquivoFonte(arquivo) {
+  const naBiblioteca = path.join(PASTA_FONTES, path.basename(arquivo || FONTE_PADRAO));
+  if (fs.existsSync(naBiblioteca)) return naBiblioteca;
+  return FONTES_SISTEMA.find((f) => fs.existsSync(f)) || null;
+}
 export function metricas(arquivo) {
-  const arq = path.join(PASTA_FONTES, path.basename(arquivo || FONTE_PADRAO));
+  const arq = resolverArquivoFonte(arquivo);
+  if (!arq) { // nenhuma fonte legível: métrica aproximada, a legenda sai com a fonte padrão do sistema
+    const upm = 1000;
+    return { upm, winA: 900, winD: 300, altura: 1200, capH: 700, tem: () => true,
+      largura: (txt) => [...txt].length * upm * 0.62 };
+  }
   if (cacheMet.has(arq)) return cacheMet.get(arq);
   const b = fs.readFileSync(arq);
   const tab = {};
@@ -136,11 +155,12 @@ export function listarFontes() {
 // nome que vai no estilo da legenda (.ass): o nome completo é único por peso (ex.: "Montserrat Black")
 // + ajuste de tamanho: toda fonte sai com o mesmo "em" da Arial Black aprovada (senão umas ficam miúdas)
 export function fonteParaLegenda(arquivo) {
-  const arq = path.join(PASTA_FONTES, path.basename(arquivo || FONTE_PADRAO));
-  if (!fs.existsSync(arq)) throw new Error(`Fonte não encontrada na biblioteca: ${arquivo}`);
+  const arq = resolverArquivoFonte(arquivo);
+  if (!arq) return { nome: 'Sans', ajuste: 1 }; // libass/fontconfig resolve; legenda não some
   const n = lerNomes(arq);
-  const padrao = lerNomes(path.join(PASTA_FONTES, FONTE_PADRAO));
-  return { nome: n.completo || n.familia, ajuste: padrao.escala / n.escala };
+  const arqPadrao = resolverArquivoFonte(FONTE_PADRAO);
+  const escalaPadrao = arqPadrao ? lerNomes(arqPadrao).escala : n.escala;
+  return { nome: n.completo || n.familia, ajuste: escalaPadrao / n.escala };
 }
 export const nomeParaLegenda = (arquivo) => fonteParaLegenda(arquivo).nome;
 

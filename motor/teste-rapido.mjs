@@ -6,6 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { srtParaPalavras } from './srt.mjs';
+import { montarEdicao } from './montar.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let falhas = 0;
@@ -36,6 +37,11 @@ for (const f of ['interface/publico/parear.html', 'interface/publico/manifest.we
 const ajuda = spawnSync(process.execPath, [path.join(RAIZ, 'interface', 'servidor.mjs'), '--help'],
   { encoding: 'utf8' });
 conferir('--help explica o modo celular', ajuda.status === 0 && ajuda.stdout.includes('--celular'));
+conferir('montagem padrão preenche a tela (encaixe cortar)', montarEdicao([], {}).encaixe === 'cortar');
+conferir('fundo borrado só quando pedido', montarEdicao([], { encaixe: 'fundo-borrado' }).encaixe === 'fundo-borrado');
+const html = fs.readFileSync(path.join(RAIZ, 'interface', 'publico', 'index.html'), 'utf8');
+conferir('interface tem seletor de enquadramento', html.includes('id="encaixe"'));
+conferir('interface avisa sem legenda .srt', html.includes('sai SEM legenda'));
 conferir('licença AGPL presente', fs.existsSync(path.join(RAIZ, 'LICENSE')));
 
 if (falhas) { console.error('\n' + falhas + ' falha(s) no teste rápido.'); process.exit(1); }

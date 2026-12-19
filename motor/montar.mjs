@@ -32,6 +32,7 @@ export function montarEdicao(palavras, op = {}) {
   return {
     video: op.video || 'original.mp4', saida: 'video_editado.mp4',
     orientacao: op.horizontal ? 'horizontal' : 'vertical',
+    encaixe: op.encaixe === 'fundo-borrado' ? 'fundo-borrado' : 'cortar',
     musica: op.musica || false,
     preset: 'veryfast', crf: 20, threads: 3,
     carimbos,
@@ -50,11 +51,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const musica = process.argv.includes('--sem-musica') ? null : (arg('musica') || atual.musica || null);
   const horizontal = process.argv.includes('--vertical') ? false
     : process.argv.includes('--horizontal') ? true : atual.orientacao === 'horizontal';
-  const nova = montarEdicao(palavras, { video: atual.video, musica, horizontal });
+  const encaixe = arg('encaixe') || atual.encaixe || 'cortar';
+  const nova = montarEdicao(palavras, { video: atual.video, musica, horizontal, encaixe });
   // não apaga carimbos que o usuário já ajustou à mão
   if (Array.isArray(atual.carimbos) && atual.carimbos.length && !process.argv.includes('--refazer')) nova.carimbos = atual.carimbos;
   fs.mkdirSync(pasta, { recursive: true });
   fs.writeFileSync(arqEd, JSON.stringify({ ...atual, ...nova }, null, 1));
   console.log(`edicao.json pronto: ${nova.carimbos.length} textos que pulam, ${palavras.length} palavras de legenda.`);
+  if (!palavras.length) console.log('AVISO: nenhuma legenda importada — o vídeo sai SEM legenda. Importe um arquivo .srt na interface (ou rode motor/srt.mjs) antes de editar.');
   console.log('Agora: node motor/editar.mjs --pasta ' + path.basename(pasta));
 }
