@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="escuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14100d">
+<meta name="description" content="Parear o celular com o volkXiTi do seu PC.">
+<title>volkXiTi — parear celular</title>
+<link rel="icon" href="/icone.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icone-192.png">
+<script>
+try{var t=localStorage.getItem('volkxiti-tema');
+document.documentElement.dataset.tema=t||(matchMedia('(prefers-color-scheme: light)').matches?'claro':'escuro')}catch(e){}
+</script>
+<style>
+:root{--fonte:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Ubuntu,sans-serif;
+--mono:ui-monospace,"SF Mono",Consolas,"DejaVu Sans Mono",monospace}
+html[data-tema="escuro"]{--fundo:#12100d;--cartao:#1d1914;--texto:#f5eee1;--texto-2:#cfc2ab;
+--linha:#38301f;--linha-2:#4a3f2a;--acento:#e4572e;--acento-forte:#f0683c;--sobre:#fff7f0;
+--erro:#ff9c8a;--erro-fundo:#3a1d16;--campo:#141109}
+html[data-tema="claro"]{--fundo:#f6f1e7;--cartao:#fffdf8;--texto:#221a10;--texto-2:#55462e;
+--linha:#e0d3ba;--linha-2:#c9b58f;--acento:#c7431f;--acento-forte:#a93615;--sobre:#fff7f0;
+--erro:#a3271a;--erro-fundo:#fbe9e4;--campo:#fffdf8}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--fonte);background:var(--fundo);color:var(--texto);
+min-height:100vh;display:grid;place-items:center;padding:20px 16px;line-height:1.55}
+.cartao{background:var(--cartao);border:1px solid var(--linha);border-radius:16px;
+padding:28px 24px;max-width:420px;width:100%;box-shadow:0 18px 44px rgba(0,0,0,.25)}
+.marca{display:flex;align-items:center;gap:11px;margin-bottom:18px}
+.marca b{font-size:21px;letter-spacing:-.02em}.marca b span{color:var(--acento)}
+h1{font-size:24px;letter-spacing:-.02em;margin:0 0 8px}
+p{color:var(--texto-2);margin:0 0 14px;font-size:15.5px}
+label{display:block;font-weight:650;font-size:14.5px;margin:18px 0 7px}
+input{width:100%;padding:14px;border-radius:10px;border:1px solid var(--linha-2);
+background:var(--campo);color:var(--texto);font:700 30px var(--mono);
+text-align:center;letter-spacing:.35em;text-indent:.35em}
+input:focus{outline:3px solid var(--acento);outline-offset:1px}
+button{width:100%;margin-top:16px;background:var(--acento);color:var(--sobre);border:0;
+border-radius:12px;padding:14px;font:700 16.5px var(--fonte);cursor:pointer}
+button:hover{background:var(--acento-forte)}
+button:disabled{opacity:.55;cursor:wait}
+.aviso{border-radius:10px;padding:12px 14px;margin-top:14px;font-size:14.5px;font-weight:600;
+background:var(--erro-fundo);color:var(--erro);border:1px solid var(--erro)}
+.aviso[hidden]{display:none}
+.rodape{font-size:13px;color:var(--texto-2);margin:18px 0 0}
+:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
+</style>
+</head>
+<body>
+<main class="cartao">
+  <div class="marca">
+    <svg width="38" height="38" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#14100d"/><path d="M26 18v24l20-12z" fill="#e4572e"/><rect x="14" y="49" width="36" height="4" rx="2" fill="#f3ead9"/><rect x="14" y="49" width="15" height="4" rx="2" fill="#e8b34b"/></svg>
+    <b>volk<span>XiTi</span></b>
+  </div>
+  <h1>Parear este celular</h1>
+  <p>Digite o código de 6 dígitos que aparece no terminal do PC (ou na tela do
+  PC, em “Usar pelo celular”). É uma vez só: depois este aparelho fica pareado
+  por 30 dias, e o PC continua fazendo a renderização.</p>
+  <form id="form">
+    <label for="codigo">Código de pareamento</label>
+    <input id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code"
+      pattern="[0-9 ]*" maxlength="7" placeholder="000000" required autofocus>
+    <button id="entrar" type="submit">Parear e abrir o volkXiTi</button>
+  </form>
+  <div class="aviso" id="erro" role="alert" hidden></div>
+  <p class="rodape">O código vale por 10 minutos e só pode ser usado uma vez.
+  Use apenas na sua rede Wi-Fi ou pelo Tailscale — nunca exponha o PC na internet.</p>
+</main>
+<script>
+'use strict';
+const form = document.getElementById('form');
+const campo = document.getElementById('codigo');
+const botao = document.getElementById('entrar');
+const erro = document.getElementById('erro');
+campo.addEventListener('input', () => {
+  campo.value = campo.value.replace(/\D/g, '').slice(0, 6);
+});
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  erro.hidden = true;
+  if (campo.value.length !== 6) {
+    erro.textContent = 'Digite os 6 dígitos do código.';
+    erro.hidden = false; campo.focus(); return;
+  }
+  botao.disabled = true;
+  botao.textContent = 'Pareando…';
+  try {
+    const r = await fetch('/api/parear', { method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ codigo: campo.value }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.erro || 'não consegui parear');
+    location.replace('/');
+  } catch (err) {
+    erro.textContent = err.message;
+    erro.hidden = false;
+    botao.disabled = false;
+    botao.textContent = 'Parear e abrir o volkXiTi';
+    campo.select();
+  }
+});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+</script>
+</body>
+</html>

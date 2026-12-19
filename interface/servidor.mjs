@@ -1,15 +1,23 @@
 // volkXiTi — interface local leve (Node puro, zero dependências)
-// Uso: node interface/servidor.mjs  → http://localhost:4610
+// Uso: node interface/servidor.mjs            → http://localhost:4610 (só neste PC)
+//      node interface/servidor.mjs --celular  → também pelo celular, com pareamento
 // Fila sequencial: 1 renderização por vez (máquina com ~7,6 GiB de RAM).
-// Segurança: só escuta em 127.0.0.1, confere Host/Origin (anti DNS-rebinding/CSRF),
-// upload gravado em fluxo no disco (nunca inteiro na RAM) e com limite de tamanho.
+// Segurança: por padrão só escuta em 127.0.0.1. No modo celular (opt-in), escuta
+// na rede local, mas aparelho remoto só entra com código de pareamento de uso
+// único (10 min, máx. 5 tentativas) e sessão revogável; Host/Origin conferidos
+// (anti DNS-rebinding/CSRF), upload em fluxo no disco e com limite de tamanho.
+// Nunca abra a porta no roteador para a internet: fora de casa, use Tailscale.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const VERSAO = '0.3.1';
+export const VERSAO = '0.4.0';
+const MODO_CELULAR = process.argv.includes('--celular') || process.env.VOLKXITI_CELULAR === '1';
 if (process.argv.includes('--version') || process.argv.includes('-v')) {
   console.log('volkXiTi ' + VERSAO);
   process.exit(0);
@@ -24,7 +32,16 @@ Uso:
   PORTA=4611 ./abrir-volkXiTi.sh   usa outra porta, se a 4610 estiver ocupada
                                    (no Windows: set PORTA=4611 antes de abrir)
 
-A interface escuta só em http://localhost:4610 (Ctrl+C desliga).
+Modo celular (o telefone controla, este PC renderiza):
+  ./abrir-volkXiTi-celular.sh          Linux
+  abrir-volkXiTi-celular.bat           Windows (dois cliques)
+  ./abrir-volkXiTi.sh --celular        equivalente, com a opção explícita
+  O terminal mostra o endereço da rede local e um código de pareamento
+  de 6 dígitos (uso único, válido por 10 minutos). No celular, na mesma
+  rede Wi-Fi, abra o endereço e digite o código uma vez. Fora de casa,
+  use Tailscale nos dois aparelhos. NUNCA abra a porta no roteador.
+
+Sem --celular, a interface escuta só em http://localhost:4610 (Ctrl+C desliga).
 Requer Node 20+ e ffmpeg do sistema. Sem conta, sem IA paga, offline.`);
   process.exit(0);
 }
@@ -40,6 +57,114 @@ if (!Number.isInteger(PORTA) || PORTA < 1 || PORTA > 65535) {
   process.exit(1);
 }
 fs.mkdirSync(PROJETOS, { recursive: true });
+
+/* ---------- modo celular: pareamento e sessões ----------
+   Padrão (sem --celular): só 127.0.0.1, sem autenticação, como sempre.
+   Com --celular: escuta na rede, mas aparelho remoto só entra com código
+   de 6 dígitos de uso único (10 min, máx. 5 tentativas por endereço,
+   depois bloqueia 10 min) e ganha sessão de 30 dias revogável no PC.
+   Token da sessão só é guardado como hash; código/token nunca vão ao log. */
+const sha256 = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
+function enderecosRede() {
+  const lista = [];
+  for (const [nome, ifs] of Object.entries(os.networkInterfaces())) {
+    for (const i of ifs || []) {
+      if (i.family !== 'IPv4' || i.internal) continue;
+      const [a, b] = i.address.split('.').map(Number);
+      const tailscale = a === 100 && b >= 64 && b <= 127; // faixa CGNAT do Tailscale
+      lista.push({ ip: i.address, interface: nome, tipo: tailscale ? 'Tailscale' : 'rede local' });
+    }
+  }
+  return lista.sort((x, y) => (x.tipo === y.tipo ? 0 : x.tipo === 'rede local' ? -1 : 1));
+}
+const ENDERECOS = MODO_CELULAR ? enderecosRede() : [];
+const HOSTS_OK = new Set(['localhost', '127.0.0.1', '::1',
+  ...(MODO_CELULAR ? ['127.0.0.2', ...ENDERECOS.map((e) => e.ip)] : [])]);
+const VALIDADE_CODIGO_MS = 10 * 60 * 1000;
+const VALIDADE_SESSAO_MS = 30 * 24 * 60 * 60 * 1000;
+const MAX_TENTATIVAS = 5;
+let codigoAtual = null; // { codigo, hash, expira } — só em memória, nunca em disco/log
+const tentativas = new Map(); // ip -> { n, bloqueadoAte }
+const sessoes = new Map(); // sha256(token) -> { criada, expira, ip }
+function gerarCodigo() {
+  const codigo = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  codigoAtual = { codigo, hash: sha256(codigo), expira: Date.now() + VALIDADE_CODIGO_MS };
+  tentativas.clear();
+  return codigoAtual;
+}
+if (MODO_CELULAR) gerarCodigo();
+const ehLocal = (req) => {
+  // só o loopback exato conta como "neste PC" (127.0.0.2 já é tratado como remoto)
+  const ip = String(req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+  return ip === '127.0.0.1' || ip === '::1';
+};
+const ipRemoto = (req) => String(req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+function tokenDoCookie(req) {
+  const m = String(req.headers.cookie || '').match(/(?:^|;\s*)volk_sessao=([A-Za-z0-9_-]+)/);
+  return m ? m[1] : null;
+}
+function sessaoValida(req) {
+  const token = tokenDoCookie(req);
+  if (!token) return null;
+  const hash = sha256(token);
+  const s = sessoes.get(hash);
+  if (!s) return null;
+  if (s.expira < Date.now()) { sessoes.delete(hash); return null; }
+  return hash;
+}
+const cookieSessao = (token) =>
+  `volk_sessao=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${VALIDADE_SESSAO_MS / 1000}`;
+const cookieApagar = 'volk_sessao=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0';
+
+/* ---------- ícones PWA gerados por código (sem binário no repositório) ---------- */
+const TABELA_CRC = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+const crc32 = (buf) => {
+  let c = 0xffffffff;
+  for (const b of buf) c = TABELA_CRC[(c ^ b) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+};
+function pedacoPng(tipo, dados) {
+  const tam = Buffer.alloc(4); tam.writeUInt32BE(dados.length);
+  const corpo = Buffer.concat([Buffer.from(tipo, 'ascii'), dados]);
+  const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(corpo));
+  return Buffer.concat([tam, corpo, crc]);
+}
+function gerarIconePng(tamanho) {
+  // mesma marca do favicon: fundo tinta arredondado, play laranja, linha do tempo
+  const bruto = Buffer.alloc(tamanho * (1 + tamanho * 4));
+  const raio = tamanho * 0.22;
+  for (let y = 0; y < tamanho; y++) {
+    let p = y * (1 + tamanho * 4);
+    bruto[p++] = 0; // filtro none
+    for (let x = 0; x < tamanho; x++) {
+      const nx = x / tamanho, ny = y / tamanho;
+      const dx = Math.max(raio / tamanho - nx, nx - (1 - raio / tamanho), 0);
+      const dy = Math.max(raio / tamanho - ny, ny - (1 - raio / tamanho), 0);
+      let r = 0x14, g = 0x10, b = 0x0d, a = 255;
+      if (Math.hypot(dx, dy) > raio / tamanho) a = 0;
+      else if (nx > 0.40 && nx < 0.72 && ny > 0.28 && ny < 0.72 &&
+        Math.abs(ny - 0.5) < (0.72 - nx) * 0.69) { r = 0xe4; g = 0x57; b = 0x2e; }
+      else if (ny > 0.76 && ny < 0.825 && nx > 0.22 && nx < 0.78) {
+        if (nx < 0.45) { r = 0xe8; g = 0xb3; b = 0x4b; } else { r = 0xf3; g = 0xea; b = 0xd9; }
+      }
+      bruto[p++] = r; bruto[p++] = g; bruto[p++] = b; bruto[p++] = a;
+    }
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(tamanho, 0); ihdr.writeUInt32BE(tamanho, 4);
+  ihdr[8] = 8; ihdr[9] = 6; // 8 bits, RGBA
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    pedacoPng('IHDR', ihdr),
+    pedacoPng('IDAT', zlib.deflateSync(bruto, { level: 9 })),
+    pedacoPng('IEND', Buffer.alloc(0)),
+  ]);
+}
+const ICONES_PNG = { 192: gerarIconePng(192), 512: gerarIconePng(512) };
 
 let fila = Promise.resolve();
 let filhoAtual = null;
@@ -122,21 +247,131 @@ function sondarVideo(arq) {
 const MUSICAS_OK = ['', 'suave', 'alegre', 'lofi', 'epica', 'divertida', 'relax'];
 const BAIXAVEIS = /^(video_editado\.mp4|legenda\.srt|thumb\.jpg|capa\.jpg|carrossel\/(slide-\d{2}\.png|legenda\.txt))$/;
 
+const CSP = "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; " +
+  "img-src 'self' data:; manifest-src 'self'; worker-src 'self'";
+const arquivoPublico = (nome) => fs.readFileSync(path.join(RAIZ, 'interface', 'publico', nome));
+
 const servidor = http.createServer(async (req, res) => {
-  // só aceita pedidos para localhost (bloqueia DNS rebinding e site externo chamando a API)
-  const host = String(req.headers.host || '').toLowerCase();
-  if (!/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host)) return json(res, 403, { erro: 'host não permitido' });
+  // Host/Origin só localhost e, no modo celular, o endereço local/Tailscale
+  // detectado na abertura (bloqueia DNS rebinding e site externo chamando a API)
+  const hostBruto = String(req.headers.host || '').toLowerCase();
+  const host = hostBruto.startsWith('[') ? hostBruto.slice(1, hostBruto.indexOf(']'))
+    : hostBruto.split(':')[0];
+  if (!HOSTS_OK.has(host)) return json(res, 403, { erro: 'host não permitido' });
   const origem = req.headers.origin;
-  if (origem && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origem)) return json(res, 403, { erro: 'origem não permitida' });
+  if (origem) {
+    let okOrigem = false;
+    try {
+      const o = new URL(origem);
+      okOrigem = o.protocol === 'http:' && HOSTS_OK.has(o.hostname.toLowerCase()) &&
+        (o.port === '' || o.port === String(PORTA));
+    } catch { okOrigem = false; }
+    if (!okOrigem) return json(res, 403, { erro: 'origem não permitida' });
+  }
   const url = new URL(req.url, 'http://localhost');
   const rota = url.pathname;
+  const local = ehLocal(req);
+  const hashSessao = local ? null : sessaoValida(req);
+  const autenticado = local || !!hashSessao;
   try {
+    /* --- casca PWA e pareamento: únicos acessos sem sessão --- */
+    if (rota === '/manifest.webmanifest' && req.method === 'GET') {
+      res.writeHead(200, { 'content-type': 'application/manifest+json; charset=utf-8',
+        'x-content-type-options': 'nosniff' });
+      return res.end(arquivoPublico('manifest.webmanifest'));
+    }
+    if (rota === '/sw.js' && req.method === 'GET') {
+      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8',
+        'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' });
+      return res.end(arquivoPublico('sw.js'));
+    }
+    if (rota === '/icone.svg' && req.method === 'GET') {
+      res.writeHead(200, { 'content-type': 'image/svg+xml', 'x-content-type-options': 'nosniff' });
+      return res.end(arquivoPublico('icone.svg'));
+    }
+    let mIcone;
+    if ((mIcone = rota.match(/^\/icone-(192|512)\.png$/)) && req.method === 'GET') {
+      const png = ICONES_PNG[mIcone[1]];
+      res.writeHead(200, { 'content-type': 'image/png', 'content-length': png.length,
+        'x-content-type-options': 'nosniff' });
+      return res.end(png);
+    }
+    if (rota === '/parear' && req.method === 'GET') {
+      if (autenticado) { res.writeHead(302, { location: '/' }); return res.end(); }
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8',
+        'x-content-type-options': 'nosniff', 'content-security-policy': CSP });
+      return res.end(arquivoPublico('parear.html'));
+    }
+    if (rota === '/api/parear' && req.method === 'POST') {
+      if (local) return json(res, 400, { erro: 'neste PC não precisa parear: já está dentro' });
+      if (!MODO_CELULAR) return json(res, 403, { erro: 'modo celular desligado neste PC' });
+      const ip = ipRemoto(req);
+      const tent = tentativas.get(ip) || { n: 0, bloqueadoAte: 0 };
+      if (tent.bloqueadoAte > Date.now())
+        return json(res, 429, { erro: 'muitas tentativas erradas. Espere 10 minutos e gere um código novo no PC.' });
+      const corpo = await corpoJson(req);
+      const digitado = String(corpo.codigo || '').replace(/\D/g, '');
+      const valido = codigoAtual && codigoAtual.expira > Date.now() && digitado.length === 6 &&
+        crypto.timingSafeEqual(Buffer.from(sha256(digitado)), Buffer.from(codigoAtual.hash));
+      if (!valido) {
+        tent.n++;
+        if (tent.n >= MAX_TENTATIVAS) { tent.bloqueadoAte = Date.now() + VALIDADE_CODIGO_MS; tent.n = 0; }
+        tentativas.set(ip, tent);
+        return json(res, 401, { erro: codigoAtual && codigoAtual.expira > Date.now()
+          ? 'código errado. Confira os 6 dígitos no terminal do PC.'
+          : 'código expirado ou já usado. Gere um novo no PC (botão na tela ou reinicie o modo celular).' });
+      }
+      codigoAtual = null; // uso único
+      tentativas.delete(ip);
+      const token = crypto.randomBytes(32).toString('base64url');
+      sessoes.set(sha256(token), { criada: Date.now(), expira: Date.now() + VALIDADE_SESSAO_MS, ip });
+      console.log('Celular pareado. Sessões ativas: ' + sessoes.size + '.');
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8',
+        'x-content-type-options': 'nosniff', 'cache-control': 'no-store',
+        'set-cookie': cookieSessao(token) });
+      return res.end(JSON.stringify({ ok: true }));
+    }
+    /* --- daqui em diante: só PC local ou celular pareado --- */
+    if (!autenticado) {
+      if (rota.startsWith('/api/'))
+        return json(res, 401, { erro: 'celular não pareado: abra o endereço no celular e digite o código que aparece no PC' });
+      res.writeHead(302, { location: '/parear' });
+      return res.end();
+    }
     if (rota === '/' || rota === '/index.html') {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff',
-        'content-security-policy': "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:" });
-      return res.end(fs.readFileSync(path.join(RAIZ, 'interface', 'publico', 'index.html')));
+        'content-security-policy': CSP });
+      return res.end(arquivoPublico('index.html'));
     }
-    if (rota === '/api/info') return json(res, 200, { nome: 'volkXiTi', versao: VERSAO, porta: PORTA });
+    if (rota === '/api/info') return json(res, 200, { nome: 'volkXiTi', versao: VERSAO, porta: PORTA,
+      modoCelular: MODO_CELULAR, remoto: !local, pareado: !local && autenticado });
+    if (rota === '/api/celular' && req.method === 'GET') {
+      if (!local) return json(res, 403, { erro: 'só no PC dá para ver o código de pareamento' });
+      return json(res, 200, { modo: MODO_CELULAR,
+        enderecos: ENDERECOS.map((e) => ({ url: `http://${e.ip}:${PORTA}`, tipo: e.tipo })),
+        codigo: codigoAtual && codigoAtual.expira > Date.now() ? codigoAtual.codigo : null,
+        codigoExpiraEmSeg: codigoAtual ? Math.max(0, Math.round((codigoAtual.expira - Date.now()) / 1000)) : 0,
+        sessoes: [...sessoes.values()].filter((s) => s.expira > Date.now()).length });
+    }
+    if (rota === '/api/celular/novo-codigo' && req.method === 'POST') {
+      if (!local) return json(res, 403, { erro: 'só no PC dá para gerar código novo' });
+      if (!MODO_CELULAR) return json(res, 400, { erro: 'modo celular desligado: abra com --celular' });
+      const c = gerarCodigo();
+      return json(res, 200, { ok: true, codigo: c.codigo, codigoExpiraEmSeg: VALIDADE_CODIGO_MS / 1000 });
+    }
+    if (rota === '/api/celular/revogar' && req.method === 'POST') {
+      if (!local) return json(res, 403, { erro: 'só no PC dá para desconectar celulares' });
+      const n = sessoes.size; sessoes.clear();
+      console.log('Sessões de celular revogadas no PC: ' + n + '.');
+      return json(res, 200, { ok: true, revogadas: n });
+    }
+    if (rota === '/api/celular/sair' && req.method === 'POST') {
+      if (hashSessao) sessoes.delete(hashSessao);
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8',
+        'x-content-type-options': 'nosniff', 'cache-control': 'no-store',
+        'set-cookie': cookieApagar });
+      return res.end(JSON.stringify({ ok: true }));
+    }
     if (rota === '/api/projetos' && req.method === 'GET') {
       const lista = fs.readdirSync(PROJETOS, { withFileTypes: true })
         .filter((d) => d.isDirectory() && d.name.startsWith('video-')).map((d) => {
@@ -250,7 +485,29 @@ servidor.on('error', (e) => {
       let dados = ''; r.on('data', (c) => { dados += c; });
       r.on('end', () => {
         if (dados.includes('"volkXiTi"')) {
+          let info = {};
+          try { info = JSON.parse(dados); } catch { /* segue com o básico */ }
+          if (MODO_CELULAR && !info.modoCelular) {
+            console.error(`O volkXiTi já está aberto em http://localhost:${PORTA}, mas SEM o modo celular.`);
+            console.error('Feche aquela janela com Ctrl+C e abra de novo com --celular (ou pelo lançador celular).');
+            process.exit(1);
+          }
           console.log(`O volkXiTi já está aberto em http://localhost:${PORTA} — abrindo no navegador.`);
+          if (info.modoCelular) {
+            http.get({ host: '127.0.0.1', port: PORTA, path: '/api/celular', timeout: 1500 }, (r2) => {
+              let d2 = ''; r2.on('data', (c) => { d2 += c; });
+              r2.on('end', () => {
+                try {
+                  const cel = JSON.parse(d2);
+                  for (const e of cel.enderecos || []) console.log(`  Celular (${e.tipo}): ${e.url}`);
+                  if (cel.codigo) console.log(`  Código de pareamento: ${cel.codigo} (válido por ${Math.ceil(cel.codigoExpiraEmSeg / 60)} min)`);
+                  else console.log('  Sem código válido agora: gere um novo na tela do PC, em "Usar pelo celular".');
+                } catch { /* o navegador já abriu; a tela do PC mostra o código */ }
+                abrirNavegador(); process.exit(0);
+              });
+            }).on('error', () => { abrirNavegador(); process.exit(0); });
+            return;
+          }
           abrirNavegador(); process.exit(0);
         }
         console.error(`A porta ${PORTA} já está em uso por outro programa. Feche esse programa ou abra com outra porta:  ${comoAbrirOutraPorta}`);
@@ -270,7 +527,20 @@ for (const sinal of ['SIGINT', 'SIGTERM']) process.on(sinal, () => {
   servidor.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 1500).unref();
 });
-servidor.listen(PORTA, '127.0.0.1', () => {
-  console.log(`volkXiTi rodando em http://localhost:${PORTA}  (Ctrl+C para desligar)`);
+servidor.listen(PORTA, MODO_CELULAR ? '0.0.0.0' : '127.0.0.1', () => {
+  console.log(`volkXiTi ${VERSAO} rodando em http://localhost:${PORTA}  (Ctrl+C para desligar)`);
+  if (MODO_CELULAR) {
+    console.log('');
+    console.log('Modo celular LIGADO — o telefone controla, este PC renderiza.');
+    if (!ENDERECOS.length)
+      console.log('  Não achei endereço de rede local. Confira o Wi-Fi/cabo e abra de novo.');
+    for (const e of ENDERECOS) console.log(`  No celular (${e.tipo}): http://${e.ip}:${PORTA}`);
+    console.log(`  Código de pareamento: ${codigoAtual.codigo}  (uso único, válido por 10 minutos)`);
+    console.log('  Digite o código uma vez no celular. Depois ele fica pareado por 30 dias,');
+    console.log('  até você clicar em "Desconectar celulares" na tela do PC.');
+    console.log('  Segurança: use só na sua rede ou pelo Tailscale. NUNCA abra esta porta');
+    console.log('  no roteador para a internet.');
+    console.log('');
+  }
   abrirNavegador();
 });

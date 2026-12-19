@@ -7,4 +7,4 @@ if ! command -v node >/dev/null 2>&1 || ! command -v ffmpeg >/dev/null 2>&1; the
   echo "Ele diz o comando exato para instalar o que falta."
   exit 1
 fi
-exec node interface/servidor.mjs
+exec node interface/servidor.mjs "$@"

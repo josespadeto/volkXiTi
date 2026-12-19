@@ -4,6 +4,30 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 Versões seguem [SemVer](https://semver.org/lang/pt-BR/) enquanto o projeto
 está em 0.x: mudanças de comportamento podem vir em qualquer versão menor.
 
+## [0.4.0] — 2026-12-19
+
+Modo celular protegido: o telefone controla, o PC renderiza.
+
+### Adicionado
+- Modo celular opt-in (`--celular`, `abrir-volkXiTi-celular.sh`/`.bat`):
+  escuta na rede local e mostra endereço + código de pareamento de
+  6 dígitos (uso único, 10 min, máx. 5 tentativas por aparelho com
+  bloqueio temporário). Sem a opção, continua só `127.0.0.1`, sem
+  autenticação local, como antes.
+- Sessão de celular revogável: cookie `HttpOnly`/`SameSite=Strict`,
+  token guardado só como hash, validade de 30 dias, “Desconectar
+  celulares” e “Gerar código novo” na tela do PC, desparear no celular.
+  Sem pareamento, nenhuma API de upload/edição/download responde para
+  aparelho remoto; Host/Origin aceitam só localhost e o endereço
+  local/Tailscale detectado (anti DNS-rebinding mantido).
+- PWA leve: manifesto, ícones gerados por código (SVG + PNG 192/512,
+  sem binário no repositório) e service worker só para a casca
+  estática — nunca guarda API, vídeo ou projeto. “Adicionar à tela
+  inicial” vira ícone de aplicativo, sem loja.
+- Painel “Usar pelo celular” na interface e passo a passo de Wi-Fi e
+  Tailscale no README/LEIA-ME, com o aviso de nunca abrir a porta no
+  roteador para a internet.
+
 ## [0.3.1] — 2026-12-19
 
 O volkXiTi abre também no Windows, com dois cliques.
@@ -104,6 +128,7 @@ Primeira versão do volkXiTi: fork leve do VolktraEditor para Linux.
 - Renderização sequencial, x264 `veryfast`, CRF 20, 3 threads —
   pensada para máquina com ~7,6 GiB de RAM e GPU antiga sem NVENC.
 
+[0.4.0]: https://github.com/josespadeto/volkXiTi
 [0.3.1]: https://github.com/josespadeto/volkXiTi
 [0.3.0]: https://github.com/o-dev-oculto/volktra-editor
 [0.2.0]: https://github.com/o-dev-oculto/volktra-editor

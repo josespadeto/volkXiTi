@@ -3,7 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="volkXiTi — editor leve de vídeos verticais para Linux. Legenda palavra a palavra, textos que pulam, música gerada por código e exportação local, sem IA paga.">
+<meta name="description" content="volkXiTi — editor leve de vídeos verticais para Linux e Windows. Legenda palavra a palavra, textos que pulam, música gerada por código e exportação local, sem IA paga.">
+<meta name="theme-color" content="#14100d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="volkXiTi">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icone-192.png">
 <title>volkXiTi — editor leve de vídeos verticais</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314100d'/%3E%3Cpath d='M26 20v24l20-12z' fill='%23e4572e'/%3E%3Crect x='14' y='50' width='36' height='4' rx='2' fill='%23f3ead9'/%3E%3C/svg%3E">
 <script>
@@ -159,6 +166,15 @@ pre{font-family:var(--mono);font-size:12.5px;line-height:1.55;background:var(--c
 .vazio{text-align:center;color:var(--texto-3);padding:26px 16px;border:1.5px dashed var(--linha-2);border-radius:12px}
 .vazio svg{color:var(--texto-3);margin-bottom:8px}
 .vazio p{margin:0;font-size:14.5px}
+.codigo-pareamento{font:800 34px var(--mono);letter-spacing:.28em;text-align:center;
+  background:var(--campo);border:1px dashed var(--linha-2);border-radius:12px;
+  padding:12px 6px 12px 16px;margin:10px 0}
+.enderecos{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px;font-size:14.5px}
+.enderecos code{font-size:14px}
+button.secundario{background:var(--cartao-2);color:var(--texto);border:1px solid var(--linha-2);
+  border-radius:10px;padding:9px 15px;font:650 14px var(--fonte);cursor:pointer}
+button.secundario:hover{border-color:var(--texto-3)}
+.botoes-celular{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
 .rodape{border-top:1px solid var(--linha);margin-top:44px;padding:22px 20px 34px;
   color:var(--texto-3);font-size:13.5px;text-align:center}
 .rodape b{color:var(--texto-2)}
@@ -188,7 +204,7 @@ pre{font-family:var(--mono);font-size:12.5px;line-height:1.55;background:var(--c
   <div class="topo-int">
     <a class="marca" href="/" aria-label="volkXiTi — início">
       <svg width="38" height="38" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#14100d"/><path d="M26 18v24l20-12z" fill="#e4572e"/><rect x="14" y="49" width="36" height="4" rx="2" fill="#f3ead9"/><rect x="14" y="49" width="15" height="4" rx="2" fill="#e8b34b"/></svg>
-      <span><b>volk<span>XiTi</span></b><small>editor leve · Linux</small></span>
+      <span><b>volk<span>XiTi</span></b><small>editor leve · PC + celular</small></span>
     </a>
     <nav aria-label="Seções">
       <a href="#editar-secao">Editar vídeo</a>
@@ -211,7 +227,7 @@ pre{font-family:var(--mono);font-size:12.5px;line-height:1.55;background:var(--c
       <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Sem mensalidade</li>
       <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Funciona offline</li>
       <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Zero dependências npm</li>
-      <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Só escuta em localhost</li>
+      <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Roda na sua máquina</li>
     </ul>
   </div>
 
@@ -316,6 +332,13 @@ pre{font-family:var(--mono);font-size:12.5px;line-height:1.55;background:var(--c
         </div>
       </section>
 
+      <section class="cartao" id="celular-secao" aria-labelledby="titulo-celular">
+        <h2><span id="titulo-celular">Usar pelo celular</span></h2>
+        <div id="celular-corpo" aria-live="polite">
+          <p class="desc" style="margin-left:0">Conferindo o modo celular…</p>
+        </div>
+      </section>
+
       <section class="cartao" aria-labelledby="titulo-como">
         <h2><span id="titulo-como">Como funciona</span></h2>
         <p class="desc" style="margin-left:0">O motor é ffmpeg puro: legenda animada, zoom, música e efeitos gerados por código, áudio normalizado em −14 LUFS. Nada sai do seu computador e nenhuma conta é necessária.</p>
@@ -326,8 +349,8 @@ pre{font-family:var(--mono);font-size:12.5px;line-height:1.55;background:var(--c
 </main>
 
 <footer class="rodape">
-  <b>volkXiTi 0.3.0</b> · versão leve para Linux, baseada no VolktraEditor · licença AGPL-3.0 ·
-  roda 100% local em <code>localhost:4610</code>
+  <b>volkXiTi 0.4.0</b> · versão leve para Linux e Windows, baseada no VolktraEditor · licença AGPL-3.0 ·
+  renderiza 100% no seu PC
 </footer>
 
 <script>
@@ -368,6 +391,7 @@ for (const [campo, caixa, rotulo, padrao] of [
 async function pedir(url, op) {
   const r = await fetch(url, op);
   const d = await r.json().catch(() => ({}));
+  if (r.status === 401) { location.replace('/parear'); throw new Error('celular não pareado'); }
   if (!r.ok) throw new Error(d.erro || ('o servidor respondeu ' + r.status));
   return d;
 }
@@ -513,6 +537,59 @@ async function listar() {
     $('projetos').innerHTML = '<div class="vazio"><p>Não consegui listar os projetos: ' + esc(e.message) + '</p></div>';
   }
 }
+/* painel "Usar pelo celular": no PC mostra endereço + código; no celular, estado da sessão */
+async function painelCelular() {
+  const corpo = $('celular-corpo');
+  let info;
+  try { info = await pedir('/api/info'); } catch (e) { corpo.innerHTML = ''; return; }
+  if (info.remoto) {
+    corpo.innerHTML = '<p class="desc" style="margin-left:0">Este celular está pareado e ' +
+      'controlando o volkXiTi do seu PC — quem renderiza é o computador. ' +
+      'Para virar ícone na tela inicial, use “Adicionar à tela inicial” no menu do navegador.</p>' +
+      '<div class="botoes-celular"><button class="secundario" id="celular-sair" type="button">' +
+      'Desparear este celular</button></div>';
+    $('celular-sair').addEventListener('click', async () => {
+      try { await pedir('/api/celular/sair', { method: 'POST' }); } catch (e) { /* já saiu */ }
+      location.replace('/parear');
+    });
+    return;
+  }
+  let cel;
+  try { cel = await pedir('/api/celular'); } catch (e) { corpo.innerHTML = ''; return; }
+  if (!cel.modo) {
+    corpo.innerHTML = '<p class="desc" style="margin-left:0">Modo celular desligado — hoje só ' +
+      'este PC acessa. Para controlar pelo telefone (o PC continua renderizando), feche com ' +
+      'Ctrl+C e abra pelo lançador celular: <code>./abrir-volkXiTi-celular.sh</code> no Linux ou ' +
+      '<code>abrir-volkXiTi-celular.bat</code> no Windows.</p>';
+    return;
+  }
+  const enderecos = (cel.enderecos || []).map((e) =>
+    '<li>' + esc(e.tipo) + ': <code>' + esc(e.url) + '</code></li>').join('');
+  corpo.innerHTML =
+    '<p class="desc" style="margin-left:0">No celular, na mesma rede Wi-Fi, abra o endereço ' +
+    'e digite o código uma vez. Fora de casa, use o endereço do Tailscale.</p>' +
+    '<ul class="enderecos">' + (enderecos || '<li>Nenhum endereço de rede achado — confira o Wi-Fi/cabo.</li>') + '</ul>' +
+    (cel.codigo
+      ? '<div class="codigo-pareamento" aria-label="Código de pareamento">' + esc(cel.codigo) + '</div>' +
+        '<p class="ajuda" style="text-align:center">Uso único · expira em ' +
+        Math.ceil(cel.codigoExpiraEmSeg / 60) + ' min</p>'
+      : '<p class="desc" style="margin-left:0">Sem código válido agora (expirou ou já foi usado).</p>') +
+    '<p class="ajuda">Celulares pareados agora: <b>' + cel.sessoes + '</b></p>' +
+    '<div class="botoes-celular">' +
+    '<button class="secundario" id="celular-novo" type="button">Gerar código novo</button>' +
+    '<button class="secundario" id="celular-revogar" type="button">Desconectar celulares</button></div>' +
+    '<p class="ajuda">Segurança: só na sua rede ou pelo Tailscale. Nunca abra esta porta no roteador.</p>';
+  $('celular-novo').addEventListener('click', async () => {
+    try { await pedir('/api/celular/novo-codigo', { method: 'POST' }); painelCelular(); }
+    catch (e) { mostrarErro('erro-editar', e.message); }
+  });
+  $('celular-revogar').addEventListener('click', async () => {
+    try { await pedir('/api/celular/revogar', { method: 'POST' }); painelCelular(); }
+    catch (e) { mostrarErro('erro-editar', e.message); }
+  });
+}
+painelCelular();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 listar();
 </script>
 </body>

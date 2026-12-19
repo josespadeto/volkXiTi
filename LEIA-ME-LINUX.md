@@ -1,4 +1,4 @@
-# volkXiTi 0.3.1 no AnduinOS — passo a passo
+# volkXiTi 0.4.0 no AnduinOS — passo a passo
 
 ## 1. Instalar o que falta (uma vez)
 ```bash
@@ -36,7 +36,7 @@ Abre http://localhost:4610 no navegador padrão. Ctrl+C no terminal desliga.
 Se já houver um volkXiTi aberto, abrir de novo só mostra a janela dele.
 A tela tem tema claro/escuro (botão no topo, a escolha fica salva no
 navegador), progresso com tempo decorrido e registro detalhado recolhível.
-Conferir a versão: `node interface/servidor.mjs --version` (0.3.1) e
+Conferir a versão: `node interface/servidor.mjs --version` (0.4.0) e
 `npm test` para o teste rápido de sanidade.
 Na tela: nome do projeto (pode ter acento e espaço) → vídeo MP4/MOV/WebM
 (até 2 GB) → legenda `.srt` (opcional) → música → textos que pulam
@@ -46,7 +46,21 @@ legenda e a thumbnail pelos links. O carrossel também mostra os links
 de download de cada slide quando termina.
 
 
-## 5. Pelo terminal (se preferir)
+## 5. Usar pelo celular (o telefone controla, o PC renderiza)
+```bash
+./abrir-volkXiTi-celular.sh
+```
+O terminal mostra o endereço da rede local (ex.: `http://192.168.0.10:4610`)
+e um código de pareamento de 6 dígitos, válido por 10 minutos e de uso
+único. No celular, na mesma rede Wi-Fi, abra o endereço, digite o código
+uma vez e use normalmente — enviar vídeo/legenda, acompanhar e baixar o
+pronto. O PC precisa ficar ligado renderizando. Opcional: “Adicionar à
+tela inicial” no navegador do celular vira ícone de aplicativo (PWA).
+Fora de casa: Tailscale no PC e no celular, usando o endereço `100.x.x.x`
+mostrado como “Tailscale”. **Nunca abra a porta 4610 no roteador.**
+Para revogar o acesso, “Desconectar celulares” na tela do PC.
+
+## 6. Pelo terminal (se preferir)
 ```bash
 mkdir -p projetos/video-meu-video
 cp ~/Videos/original.mp4 projetos/video-meu-video/original.mp4
@@ -81,4 +95,5 @@ Seus projetos e sons (`projetos/`, `sons/`) nunca são apagados.
 Desde a 0.3.1 o mesmo projeto abre no Windows: instale Node 22 LTS e
 ffmpeg (`winget install OpenJS.NodeJS.LTS` e `winget install Gyan.FFmpeg`),
 clone o repositório e dê dois cliques em `instalar-volkXiTi.bat` e depois
-em `abrir-volkXiTi.bat`. Detalhes no README.md.
+em `abrir-volkXiTi.bat`. Para o modo celular no Windows, dois cliques em
+`abrir-volkXiTi-celular.bat`. Detalhes no README.md.

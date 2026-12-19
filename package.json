@@ -5,14 +5,17 @@
     "node": ">=20"
   },
   "keywords": [
-    "video-editor",
+    "celular",
+    "ffmpeg",
+    "legendas",
+    "linux",
+    "mobile",
+    "offline",
+    "pwa",
     "reels",
     "shorts",
-    "legendas",
-    "ffmpeg",
-    "windows",
-    "offline",
-    "linux"
+    "video-editor",
+    "windows"
   ],
   "license": "AGPL-3.0-only",
   "name": "volkxiti",
@@ -22,8 +25,9 @@
     "exemplo": "node motor/gerar-exemplo.mjs",
     "interface": "node interface/servidor.mjs",
     "start": "node interface/servidor.mjs",
-    "test": "node motor/teste-rapido.mjs"
+    "test": "node motor/teste-rapido.mjs",
+    "interface:celular": "node interface/servidor.mjs --celular"
   },
   "type": "module",
-  "version": "0.3.1"
+  "version": "0.4.0"
 }

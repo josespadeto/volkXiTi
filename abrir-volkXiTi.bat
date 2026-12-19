@@ -14,7 +14,7 @@ if errorlevel 1 goto :falta
 echo volkXiTi abrindo em http://localhost:%PORTA%
 echo O navegador abre sozinho. Para desligar, aperte Ctrl+C nesta janela.
 echo Se ja houver um volkXiTi aberto, abrir de novo so mostra a janela dele.
-node "interface\servidor.mjs"
+node "interface\servidor.mjs" %*
 set "CODIGO=%ERRORLEVEL%"
 if not "%CODIGO%"=="0" (
   echo.

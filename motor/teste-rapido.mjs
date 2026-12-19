@@ -29,6 +29,13 @@ const palavras = srtParaPalavras(
 conferir('.srt válido vira palavras com tempo', palavras.length === 4 && palavras[0].t0 === 1);
 conferir('.srt malformado não inventa palavras', srtParaPalavras('sem tempo nenhum').length === 0);
 conferir('interface presente', fs.existsSync(path.join(RAIZ, 'interface', 'publico', 'index.html')));
+for (const f of ['interface/publico/parear.html', 'interface/publico/manifest.webmanifest',
+  'interface/publico/sw.js', 'interface/publico/icone.svg',
+  'abrir-volkXiTi-celular.sh', 'abrir-volkXiTi-celular.bat'])
+  conferir('modo celular: ' + f, fs.existsSync(path.join(RAIZ, f)));
+const ajuda = spawnSync(process.execPath, [path.join(RAIZ, 'interface', 'servidor.mjs'), '--help'],
+  { encoding: 'utf8' });
+conferir('--help explica o modo celular', ajuda.status === 0 && ajuda.stdout.includes('--celular'));
 conferir('licença AGPL presente', fs.existsSync(path.join(RAIZ, 'LICENSE')));
 
 if (falhas) { console.error('\n' + falhas + ' falha(s) no teste rápido.'); process.exit(1); }

@@ -8,7 +8,7 @@ textos que pulam, música gerada por código e exportação local.**
 Sem IA paga · sem mensalidade · sem conta · funciona offline ·
 zero dependências npm · feito para computador modesto
 
-![versão](https://img.shields.io/badge/vers%C3%A3o-0.3.1-e4572e)
+![versão](https://img.shields.io/badge/vers%C3%A3o-0.4.0-e4572e)
 ![licença](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-2e6b53)
 ![Node](https://img.shields.io/badge/Node-20%2B-3d7a63)
 ![dependências npm](https://img.shields.io/badge/depend%C3%AAncias%20npm-0-e8b34b)
@@ -96,7 +96,39 @@ npm test                       # sanidade: sintaxe + legenda .srt
 | **Thumbnail e capa** | 1280×720 para YouTube, capa vertical para Reels/TikTok |
 | **Carrossel** | Slides 1080×1350 com capa e legenda do post pronta |
 | **Interface local** | Tema claro/escuro, acessível por teclado, progresso e registro da renderização, downloads ao terminar |
+| **Modo celular** | O telefone controla pela rede local ou Tailscale (pareamento com código, PWA) e o PC renderiza — veja “Usar pelo celular” |
 | **Fila sequencial** | Uma renderização por vez, x264 `veryfast` — pensado para ~8 GB de RAM e CPU sem placa NVIDIA |
+
+## Usar pelo celular (o telefone controla, o PC renderiza)
+
+Sem instalar nada no telefone e sem nuvem: o celular abre a interface no
+navegador, envia vídeo e legenda, acompanha o progresso e baixa o pronto.
+Quem renderiza continua sendo o seu PC — ele precisa ficar ligado e com o
+volkXiTi aberto.
+
+1. No PC, abra pelo lançador celular:
+   `./abrir-volkXiTi-celular.sh` (Linux) ou dois cliques em
+   **`abrir-volkXiTi-celular.bat`** (Windows). Equivalente:
+   `./abrir-volkXiTi.sh --celular`. Sem essa opção, nada muda: continua
+   só `localhost`, como sempre.
+2. O terminal mostra o endereço da rede local (ex.: `http://192.168.0.10:4610`)
+   e um **código de pareamento de 6 dígitos**, válido por 10 minutos e de
+   uso único. O mesmo código aparece na tela do PC, em “Usar pelo celular”.
+3. No celular, na **mesma rede Wi-Fi**, abra o endereço e digite o código
+   uma vez. O aparelho fica pareado por 30 dias; para revogar, clique em
+   “Desconectar celulares” na tela do PC.
+4. Opcional: no menu do navegador do celular, **“Adicionar à tela
+   inicial”** — vira ícone como aplicativo (PWA), sem loja e sem instalar
+   programa.
+5. **Fora de casa:** instale o [Tailscale](https://tailscale.com) (grátis
+   para uso pessoal) no PC e no celular, entre com a mesma conta nos dois
+   e use o endereço `100.x.x.x` que o terminal mostra como “Tailscale”.
+   O tráfego vai criptografado pela rede privada, sem abrir porta alguma.
+
+> **Segurança:** o modo celular é opt-in e protegido por pareamento
+> (máx. 5 tentativas por aparelho, depois bloqueia) e sessão revogável.
+> Na rede de casa o tráfego é HTTP local. **Nunca abra a porta 4610 no
+> roteador para a internet** — fora de casa, só pelo Tailscale.
 
 ## O que foi cortado — e por quê
 
@@ -117,8 +149,12 @@ volkXiTi removeu:
 
 ## Segurança e privacidade
 
-- O servidor escuta **só em `127.0.0.1`** e confere Host/Origin de cada
-  pedido (bloqueia site externo chamando a API e DNS rebinding).
+- Por padrão o servidor escuta **só em `127.0.0.1`**. No modo celular
+  (opt-in, `--celular`), escuta também na rede local, mas aparelho remoto
+  só entra com código de pareamento de uso único e sessão revogável
+  (cookie `HttpOnly`, token guardado só como hash). Host/Origin são
+  conferidos em todos os modos (bloqueia site externo chamando a API e
+  DNS rebinding).
 - Upload é gravado **em fluxo no disco**, com limite de tamanho — o vídeo
   nunca é carregado inteiro na RAM. Arquivo que não é vídeo é recusado com
   explicação, e `.srt` inválido não apaga a legenda boa anterior.
@@ -139,7 +175,7 @@ node motor/transcrever-opcional.mjs --pasta video-meu-video
 ## Arquitetura resumida
 
 ```
-interface/   servidor local em Node puro (zero dependências) + tela única
+interface/   servidor local em Node puro (zero dependências) + tela única + PWA/pareamento
 motor/       edição em ffmpeg: legenda, textos, zoom, música, efeitos,
              thumbnail, carrossel, montagem por regras, importação .srt
 fontes/      fontes livres (OFL) da legenda e dos textos
