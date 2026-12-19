@@ -4,6 +4,32 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 Versões seguem [SemVer](https://semver.org/lang/pt-BR/) enquanto o projeto
 está em 0.x: mudanças de comportamento podem vir em qualquer versão menor.
 
+## [0.3.1] — 2026-12-19
+
+O volkXiTi abre também no Windows, com dois cliques.
+
+### Adicionado
+- Lançadores Windows equivalentes aos `.sh`: `instalar-volkXiTi.bat`
+  (confere Node 20+ e ffmpeg/ffprobe, filtros e codec, cria
+  `projetos\` e `sons\`, orienta `winget install OpenJS.NodeJS.LTS` e
+  `winget install Gyan.FFmpeg` sem instalar nada sozinho),
+  `abrir-volkXiTi.bat` (sobe a interface e abre o navegador padrão em
+  http://localhost:4610) e `atualizar-volkXiTi.bat` (git pull sem mexer
+  em projetos/sons, com aviso de alterações locais). CRLF, caminho com
+  espaços/acentos e `pause` para uso com dois cliques.
+- `.gitattributes`: `.bat` sempre CRLF, `.sh` sempre LF.
+
+### Corrigido (Windows, sem regredir o Linux)
+- Abertura do navegador: `xdg-open` só no Linux; no Windows usa
+  `start`, no macOS `open`.
+- Detecção de ffmpeg/ffprobe/Whisper sem `sh -c` (não existe no
+  Windows): execução direta com `windowsHide`.
+- Fonte de reserva do Windows (Arial/Segoe UI/Calibri em
+  `C:\Windows\Fonts`) quando o `.ttf` do programa não veio no clone;
+  mensagens de instalação por plataforma (apt x winget).
+- Caminho de fonte/texto no filtro `drawtext` do ffmpeg com barras e
+  `:` escapados (`C:\...`), em carrossel e thumbnail.
+
 ## [0.3.0] — 2026-12-19
 
 Aparência e apresentação em padrão profissional, sem perder a leveza.
@@ -78,6 +104,7 @@ Primeira versão do volkXiTi: fork leve do VolktraEditor para Linux.
 - Renderização sequencial, x264 `veryfast`, CRF 20, 3 threads —
   pensada para máquina com ~7,6 GiB de RAM e GPU antiga sem NVENC.
 
+[0.3.1]: https://github.com/josespadeto/volkXiTi
 [0.3.0]: https://github.com/o-dev-oculto/volktra-editor
 [0.2.0]: https://github.com/o-dev-oculto/volktra-editor
 [0.1.0]: https://github.com/o-dev-oculto/volktra-editor

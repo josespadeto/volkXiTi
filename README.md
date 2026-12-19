@@ -2,13 +2,13 @@
 
 # volkXiTi
 
-**Editor leve de vídeos verticais para Linux — legenda palavra a palavra,
+**Editor leve de vídeos verticais para Linux e Windows — legenda palavra a palavra,
 textos que pulam, música gerada por código e exportação local.**
 
 Sem IA paga · sem mensalidade · sem conta · funciona offline ·
 zero dependências npm · feito para computador modesto
 
-![versão](https://img.shields.io/badge/vers%C3%A3o-0.3.0-e4572e)
+![versão](https://img.shields.io/badge/vers%C3%A3o-0.3.1-e4572e)
 ![licença](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-2e6b53)
 ![Node](https://img.shields.io/badge/Node-20%2B-3d7a63)
 ![dependências npm](https://img.shields.io/badge/depend%C3%AAncias%20npm-0-e8b34b)
@@ -24,7 +24,7 @@ código, thumbnail e carrossel para o feed. Tudo renderizado **na sua
 máquina**, com o ffmpeg do sistema, numa fila sequencial que respeita quem
 tem pouca memória RAM.
 
-É uma versão enxuta e adaptada para Linux do
+É uma versão enxuta e adaptada para Linux (e Windows, desde a 0.3.1) do
 [VolktraEditor](https://github.com/o-dev-oculto/volktra-editor), de
 o-dev-oculto, sob a mesma licença **AGPL-3.0** (veja `LICENSE` e
 `CREDITOS.md`). O que era peso ou dependência de serviço pago saiu; o motor
@@ -46,9 +46,30 @@ Para atualizar depois: `./atualizar-volkXiTi.sh` (faz `git pull` sem mexer
 nos seus `projetos/` e `sons/`). Também dá para baixar o
 `volkXiTi-linux.zip` e extrair numa pasta sua.
 
+### No Windows (dois cliques)
+
+Requisitos: **Node.js 22 LTS** e **ffmpeg** no PATH. Instale uma vez pelo
+PowerShell/terminal (ou pelos sites oficiais):
+
+```bat
+winget install OpenJS.NodeJS.LTS
+winget install Gyan.FFmpeg
+git clone https://github.com/josespadeto/volkXiTi.git
+```
+
+Depois, na pasta `volkXiTi`, dê dois cliques em **`instalar-volkXiTi.bat`**
+(confere Node/ffmpeg e cria `projetos\` e `sons\`) e em
+**`abrir-volkXiTi.bat`** — a interface abre em <http://localhost:4610> no
+navegador padrão; Ctrl+C na janela preta desliga. Para atualizar:
+**`atualizar-volkXiTi.bat`** (git pull sem mexer nos seus projetos e sons).
+Sem git, baixe o `volkXiTi-windows.zip` das releases/arquivos do projeto,
+extraia numa pasta sua (ex.: Documentos) e use os mesmos `.bat`.
+Porta ocupada? No terminal: `set PORTA=4611` e abra o `.bat` de novo.
+
 > **Fontes:** os arquivos `.ttf` das fontes livres não são versionados neste
 > repositório. Sem eles, o volkXiTi usa uma fonte do sistema (o instalador
-> avisa; `sudo apt install -y fonts-dejavu` resolve). Para a legenda com a
+> avisa; `sudo apt install -y fonts-dejavu` no Linux, fonte do Windows
+> no Windows). Para a legenda com a
 > Montserrat 900 original, baixe pelo próprio programa:
 > `node motor/fontes.mjs --baixar "Montserrat" --peso 900` — ou copie os `.ttf` do
 > zip para a pasta `fontes/`.
@@ -81,7 +102,7 @@ npm test                       # sanidade: sintaxe + legenda .srt
 
 O projeto original é feito para Windows e usa o Claude Code (IA paga) como
 editor-chefe, além de ~419 MB de dependências (Playwright, Whisper
-embutido, three.js). Para rodar leve no Linux e sem custo recorrente, o
+embutido, three.js). Para rodar leve, sem custo recorrente, o
 volkXiTi removeu:
 
 - Claude Code e qualquer IA paga no fluxo principal — a montagem é por
@@ -91,8 +112,8 @@ volkXiTi removeu:
   possível, opcional e leve, veja abaixo);
 - área YouTube com credenciais, banco de mídia com chaves, cenas 3D, live,
   importação de biblioteca por IA, Kit Premium;
-- instaladores `.bat` e fontes copiadas do Windows — fontes livres (OFL)
-  acompanham o projeto.
+- fontes copiadas do Windows — fontes livres (OFL) acompanham o projeto
+  (os lançadores `.bat` próprios voltaram na 0.3.1, leves e sem downloads).
 
 ## Segurança e privacidade
 

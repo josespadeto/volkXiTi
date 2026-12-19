@@ -1,1 +1,29 @@
-{"dependencies":{},"description":"volkXiTi — editor leve de vídeos verticais para Linux: legenda palavra a palavra, textos que pulam, música gerada por código e exportação local. Sem IA paga, zero dependências npm; usa Node + ffmpeg do sistema. Baseado no VolktraEditor (AGPL-3.0).","engines":{"node":">=20"},"keywords":["video-editor","reels","shorts","legendas","ffmpeg","linux","offline"],"license":"AGPL-3.0-only","name":"volkxiti","private":true,"scripts":{"editar":"node motor/editar.mjs","exemplo":"node motor/gerar-exemplo.mjs","interface":"node interface/servidor.mjs","start":"node interface/servidor.mjs","test":"node motor/teste-rapido.mjs"},"type":"module","version":"0.3.0"}
+{
+  "dependencies": {},
+  "description": "volkXiTi — editor leve de vídeos verticais para Linux e Windows: legenda palavra a palavra, textos que pulam, música gerada por código e exportação local. Sem IA paga, zero dependências npm; usa Node + ffmpeg do sistema. Baseado no VolktraEditor (AGPL-3.0).",
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "video-editor",
+    "reels",
+    "shorts",
+    "legendas",
+    "ffmpeg",
+    "windows",
+    "offline",
+    "linux"
+  ],
+  "license": "AGPL-3.0-only",
+  "name": "volkxiti",
+  "private": true,
+  "scripts": {
+    "editar": "node motor/editar.mjs",
+    "exemplo": "node motor/gerar-exemplo.mjs",
+    "interface": "node interface/servidor.mjs",
+    "start": "node interface/servidor.mjs",
+    "test": "node motor/teste-rapido.mjs"
+  },
+  "type": "module",
+  "version": "0.3.1"
+}

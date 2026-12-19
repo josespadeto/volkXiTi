@@ -1,5 +1,5 @@
 // volkXiTi — dependências do sistema (sem npm, sem downloads)
-// Baseado no VolktraEditor (AGPL-3.0). Aqui o ffmpeg é o do sistema (apt install ffmpeg),
+// Baseado no VolktraEditor (AGPL-3.0). Aqui o ffmpeg é o do sistema (apt/winget install ffmpeg),
 // não o ffmpeg-static; nada de Playwright/transformers no caminho principal.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,30 +17,45 @@ export function resolverPasta(nome = '.') {
   const daRaiz = path.resolve(RAIZ, nome);
   if (fs.existsSync(emProjetos)) return emProjetos;
   if (fs.existsSync(daRaiz)) return daRaiz;
-  return /^(video|voz)-/i.test(path.basename(nome)) && !nome.includes('/') ? emProjetos : daRaiz;
+  return /^(video|voz)-/i.test(path.basename(nome)) && !/[\\/]/.test(nome) ? emProjetos : daRaiz;
 }
 
-function noPath(cmd) {
-  const r = spawnSync('sh', ['-c', `command -v ${cmd}`], { encoding: 'utf8' });
-  return r.status === 0 ? r.stdout.trim() : null;
+export const WINDOWS = process.platform === 'win32';
+/** comando existe no PATH? (sem shell: funciona no Linux e no Windows) */
+export function noPath(cmd) {
+  const r = spawnSync(cmd, ['-version'], { encoding: 'utf8', windowsHide: true, timeout: 15000 });
+  return !r.error && r.status === 0 ? cmd : null;
+}
+/** caminho seguro dentro de filtro do ffmpeg (drawtext/ass): barras normais e ':' escapado (C:\ no Windows) */
+export function caminhoFfmpeg(p) {
+  return String(p).replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\'");
 }
 
 export function ffmpeg() {
   const p = process.env.VOLKXITI_FFMPEG || noPath('ffmpeg');
-  if (!p || (p.includes('/') && !fs.existsSync(p)))
-    throw new Error('ffmpeg não encontrado. Instale com: sudo apt install ffmpeg');
+  if (!p || (/[\\/]/.test(p) && !fs.existsSync(p)))
+    throw new Error(WINDOWS
+      ? 'ffmpeg não encontrado. Instale com: winget install Gyan.FFmpeg  (depois feche e reabra o terminal)'
+      : 'ffmpeg não encontrado. Instale com: sudo apt install ffmpeg');
   return p;
 }
 /** fonte pesada para carrossel/thumbnail: a do programa, senão uma do sistema */
 export function fonteLivre() {
+  const pastaFontesWin = path.join(process.env.WINDIR || process.env.SystemRoot || 'C:\\Windows', 'Fonts');
   const candidatas = [
     path.join(RAIZ, 'fontes', 'montserrat-900.ttf'),
+    // Windows: fontes do sistema (fallback quando o .ttf do programa não veio no clone)
+    path.join(pastaFontesWin, 'arialbd.ttf'),
+    path.join(pastaFontesWin, 'segoeuib.ttf'),
+    path.join(pastaFontesWin, 'calibrib.ttf'),
     '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
     '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',
     '/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf',
   ];
   const achada = candidatas.find((f) => fs.existsSync(f));
-  if (!achada) throw new Error('Nenhuma fonte encontrada (fontes/montserrat-900.ttf sumiu?). Reinstale o volkXiTi ou: sudo apt install fonts-dejavu');
+  if (!achada) throw new Error(WINDOWS
+    ? 'Nenhuma fonte encontrada. Baixe a Montserrat pelo programa: node motor/fontes.mjs --baixar "Montserrat" --peso 900'
+    : 'Nenhuma fonte encontrada (fontes/montserrat-900.ttf sumiu?). Reinstale o volkXiTi ou: sudo apt install fonts-dejavu');
   return achada;
 }
 export function ffprobe() { return process.env.VOLKXITI_FFPROBE || noPath('ffprobe'); }

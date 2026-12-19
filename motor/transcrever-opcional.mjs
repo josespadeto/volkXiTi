@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { resolverPasta } from './dependencias.mjs';
+import { noPath, resolverPasta } from './dependencias.mjs';
 import { srtParaPalavras } from './srt.mjs';
 
 const arg = (n) => { const i = process.argv.indexOf('--' + n); return i > -1 ? process.argv[i + 1] : null; };
@@ -15,7 +15,7 @@ const modelo = ['tiny', 'base'].includes(arg('modelo')) ? arg('modelo') : 'tiny'
 const ed = (() => { try { return JSON.parse(fs.readFileSync(path.join(pasta, 'edicao.json'), 'utf8')); } catch { return {}; } })();
 const video = path.join(pasta, ed.narracao || ed.video || 'original.mp4');
 if (!fs.existsSync(video)) { console.error('Não achei o vídeo:', video); process.exit(1); }
-const tem = spawnSync('sh', ['-c', 'command -v whisper'], { encoding: 'utf8' }).status === 0;
+const tem = noPath('whisper') !== null;
 if (!tem) {
   console.error('Whisper não instalado (é opcional). Opções:');
   console.error('  1) importe um .srt:  node motor/srt.mjs --pasta ' + path.basename(pasta) + ' --srt legenda.srt');

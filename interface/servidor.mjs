@@ -9,7 +9,7 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const VERSAO = '0.3.0';
+export const VERSAO = '0.3.1';
 if (process.argv.includes('--version') || process.argv.includes('-v')) {
   console.log('volkXiTi ' + VERSAO);
   process.exit(0);
@@ -18,9 +18,11 @@ if (process.argv.includes('--help') || process.argv.includes('-h')) {
   console.log(`volkXiTi ${VERSAO} — interface local do editor leve de vídeos verticais
 
 Uso:
-  ./abrir-volkXiTi.sh          abre a interface (recomendado)
+  ./abrir-volkXiTi.sh          abre a interface no Linux (recomendado)
+  abrir-volkXiTi.bat           abre a interface no Windows (dois cliques)
   node interface/servidor.mjs  o mesmo, direto pelo Node
   PORTA=4611 ./abrir-volkXiTi.sh   usa outra porta, se a 4610 estiver ocupada
+                                   (no Windows: set PORTA=4611 antes de abrir)
 
 A interface escuta só em http://localhost:4610 (Ctrl+C desliga).
 Requer Node 20+ e ffmpeg do sistema. Sem conta, sem IA paga, offline.`);
@@ -231,10 +233,16 @@ const servidor = http.createServer(async (req, res) => {
 });
 const abrirNavegador = () => {
   if (process.env.VOLKXITI_SEM_NAVEGADOR) return;
-  const p = spawn('xdg-open', [`http://localhost:${PORTA}`], { detached: true, stdio: 'ignore' });
-  p.on('error', () => console.log(`Abra no navegador: http://localhost:${PORTA}`));
+  const url = `http://localhost:${PORTA}`;
+  const [cmd, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]]
+    : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
+  const p = spawn(cmd, args, { detached: true, stdio: 'ignore', windowsHide: true });
+  p.on('error', () => console.log(`Abra no navegador: ${url}`));
   p.unref();
 };
+const comoAbrirOutraPorta = process.platform === 'win32'
+  ? 'set PORTA=4611 e abra de novo pelo abrir-volkXiTi.bat'
+  : 'PORTA=4611 ./abrir-volkXiTi.sh';
 servidor.on('error', (e) => {
   if (e.code === 'EADDRINUSE') {
     // já tem um volkXiTi aberto? então só abre o navegador nele
@@ -245,11 +253,11 @@ servidor.on('error', (e) => {
           console.log(`O volkXiTi já está aberto em http://localhost:${PORTA} — abrindo no navegador.`);
           abrirNavegador(); process.exit(0);
         }
-        console.error(`A porta ${PORTA} já está em uso por outro programa. Feche esse programa ou abra com outra porta:  PORTA=4611 ./abrir-volkXiTi.sh`);
+        console.error(`A porta ${PORTA} já está em uso por outro programa. Feche esse programa ou abra com outra porta:  ${comoAbrirOutraPorta}`);
         process.exit(1);
       });
     }).on('error', () => {
-      console.error(`A porta ${PORTA} já está em uso por outro programa. Feche esse programa ou abra com outra porta:  PORTA=4611 ./abrir-volkXiTi.sh`);
+      console.error(`A porta ${PORTA} já está em uso por outro programa. Feche esse programa ou abra com outra porta:  ${comoAbrirOutraPorta}`);
       process.exit(1);
     });
     return;

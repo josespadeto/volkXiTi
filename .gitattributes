@@ -1,0 +1,3 @@
+# volkXiTi: .bat precisa de CRLF no Windows; .sh precisa de LF no Linux
+*.bat text eol=crlf
+*.sh text eol=lf
