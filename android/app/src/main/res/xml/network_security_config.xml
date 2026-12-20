@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O volkXiTi roda no PC da rede local (ou via Tailscale) em HTTP.
+     Sem isto o Android bloquearia a conexão com o PC. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

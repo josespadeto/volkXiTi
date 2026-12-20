@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- mesmo desenho de interface/publico/icone.svg, recentrado -->
+    <path
+        android:fillColor="#E4572E"
+        android:pathData="M44,32 L44,72 L78,52 Z" />
+    <path
+        android:fillColor="#F3EAD9"
+        android:pathData="M30,82 L78,82 L78,88 L30,88 Z" />
+    <path
+        android:fillColor="#E8B34B"
+        android:pathData="M30,82 L52,82 L52,88 L30,88 Z" />
+</vector>

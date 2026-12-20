@@ -1,0 +1,48 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "br.volkxiti.app"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "br.volkxiti.app"
+        minSdk 26
+        targetSdk 34
+        versionCode 8
+        versionName "0.6.3"
+    }
+
+    signingConfigs {
+        // Mesma chave das apk1-apk3, para atualizar por cima sem desinstalar.
+        volk {
+            storeFile file("../volkXiTi-debug.keystore")
+            storePassword "android"
+            keyAlias "volkXiTi"
+            keyPassword "android"
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.volk
+        }
+        release {
+            signingConfig signingConfigs.volk
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // Renderização de vídeo no próprio Android (MediaCodec por baixo).
+    implementation "androidx.media3:media3-transformer:1.5.1"
+    implementation "androidx.media3:media3-effect:1.5.1"
+    implementation "androidx.media3:media3-common:1.5.1"
+}

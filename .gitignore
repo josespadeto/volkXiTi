@@ -14,3 +14,11 @@ node_modules/
 *.mp3
 trabalho/
 .DS_Store
+
+# Android (APK)
+android/build/
+android/*.apk
+android/*.keystore
+android/.deps/
+android/local.properties
+android/*.idsig
