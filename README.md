@@ -8,7 +8,7 @@ textos que pulam, música gerada por código e exportação local.**
 Sem IA paga · sem mensalidade · sem conta · funciona offline ·
 zero dependências npm · feito para computador modesto
 
-![versão](https://img.shields.io/badge/vers%C3%A3o-PC%200.6.0-e4572e)
+![versão](https://img.shields.io/badge/vers%C3%A3o-PC%200.6.1-e4572e)
 ![licença](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-2e6b53)
 ![Node](https://img.shields.io/badge/Node-20%2B-3d7a63)
 ![dependências npm](https://img.shields.io/badge/depend%C3%AAncias%20npm-0-e8b34b)

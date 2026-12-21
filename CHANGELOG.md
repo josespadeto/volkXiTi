@@ -4,6 +4,14 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 Versões seguem [SemVer](https://semver.org/lang/pt-BR/) enquanto o projeto
 está em 0.x: mudanças de comportamento podem vir em qualquer versão menor.
 
+## [0.6.1] — 2026-12-21 (linha do PC)
+
+### Corrigido
+- **Botões de música mortos ao abrir a página**: o código da biblioteca,
+  prévia e envio de música tinha ficado dentro do clique de "Gerar
+  QR/código novo" do painel do celular; no modo normal os botões não
+  respondiam. Agora ligam ao abrir, com teste de regressão.
+
 ## [0.6.0] — 2026-12-21 (linha do PC)
 
 Escolha de música de fundo na tela. A numeração é a do PC; o aplicativo

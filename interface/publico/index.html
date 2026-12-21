@@ -456,7 +456,7 @@ details.musicas-gratis p{font-size:14px;color:var(--texto-2);margin:8px 0}
 </main>
 
 <footer class="rodape">
-  <b>volkXiTi PC 0.6.0</b> · versão leve para Linux e Windows, baseada no VolktraEditor · licença AGPL-3.0 ·
+  <b>volkXiTi PC 0.6.1</b> · versão leve para Linux e Windows, baseada no VolktraEditor · licença AGPL-3.0 ·
   renderiza 100% no seu PC
 </footer>
 
@@ -748,7 +748,15 @@ async function painelCelular() {
     '<button class="secundario" id="celular-revogar" type="button">Desconectar celulares</button></div>' +
     '<p class="ajuda">Segurança: só na sua rede ou pelo Tailscale. Nunca abra esta porta no roteador.</p>';
   $('celular-novo').addEventListener('click', async () => {
-    try { await pedir('/api/celular/novo-codigo', { method: 'POST' }); /* música de fundo: biblioteca, prévia e envio */
+    try { await pedir('/api/celular/novo-codigo', { method: 'POST' }); painelCelular(); }
+    catch (e) { mostrarErro('erro-editar', e.message); }
+  });
+  $('celular-revogar').addEventListener('click', async () => {
+    try { await pedir('/api/celular/revogar', { method: 'POST' }); painelCelular(); }
+    catch (e) { mostrarErro('erro-editar', e.message); }
+  });
+}
+/* música de fundo: biblioteca, prévia e envio */
 async function carregarMusicas(selecionar) {
   try {
     const d = await pedir('/api/musicas');
@@ -795,14 +803,6 @@ $('musica-enviar').addEventListener('click', async () => {
   finally { btn.disabled = false; btn.textContent = 'Enviar para a biblioteca'; }
 });
 carregarMusicas();
-painelCelular(); }
-    catch (e) { mostrarErro('erro-editar', e.message); }
-  });
-  $('celular-revogar').addEventListener('click', async () => {
-    try { await pedir('/api/celular/revogar', { method: 'POST' }); painelCelular(); }
-    catch (e) { mostrarErro('erro-editar', e.message); }
-  });
-}
 painelCelular();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 listar();

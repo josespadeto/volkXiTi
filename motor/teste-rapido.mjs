@@ -79,6 +79,11 @@ conferir('interface tem seletor/prévia/envio de música', html.includes('id="mu
   html.includes('id="musica-ouvir"') && html.includes('id="musica-arquivo"') &&
   html.includes('id="musica-volume"') && html.includes('id="musica-repetir"') &&
   html.includes('id="musica-abaixar"'));
+// regressão 0.6.1: código da música fora do painel do celular (senão os
+// botões de música só ligavam após clicar em "Gerar QR/código novo")
+conferir('música ligada ao abrir a página, fora do painel celular',
+  html.indexOf('async function carregarMusicas') > html.indexOf("$('celular-revogar').addEventListener") &&
+  html.includes("carregarMusicas();\npainelCelular();"));
 conferir('interface linka bibliotecas gratuitas sem embutir música de terceiros',
   html.includes('youtube.com/audiolibrary/music') && html.includes('pixabay.com/music'));
 if (falhas) { console.error('\n' + falhas + ' falha(s) no teste rápido.'); process.exit(1); }
