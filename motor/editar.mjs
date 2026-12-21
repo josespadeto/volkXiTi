@@ -138,7 +138,8 @@ const CARIMBOS = (Array.isArray(CFG.carimbos) ? CFG.carimbos : [])
 const ENXUTO = (CFG.enxugar && CFG.enxugar.ativo !== false) || (Array.isArray(CFG.remover) && CFG.remover.length > 0);
 if (ENXUTO && !fs.existsSync(path.join(PASTA, 'trabalho', 'enxuto.mp4'))) { console.log('Falta o vídeo enxuto: rode antes  node motor/enxugar.mjs (não incluído no volkXiTi) --pasta ' + path.basename(PASTA)); process.exit(1); }
 const VIDEO = ENXUTO ? 'trabalho/enxuto.mp4' : CFG.video, SAIDA = path.basename(String(CFG.saida || 'video_editado.mp4'));
-const FOCO_X = Math.min(1, Math.max(0, CFG.focoX ?? 0.5)), FOCO_Y = Math.min(1, Math.max(0, CFG.focoY ?? 0.5));
+const focoOk = (v) => Number.isFinite(+v) && v !== null && v !== '' ? Math.min(1, Math.max(0, +v)) : 0.5;
+const FOCO_X = focoOk(CFG.focoX), FOCO_Y = focoOk(CFG.focoY);
 const NARR = CFG.narracao || null;
 const NARR_INI = NARR ? (CFG.narracaoInicio ?? 0.25) : 0;
 const CARIMBO_Y = CFG.carimboY ?? (HORIZONTAL ? 330 : 720);
@@ -162,7 +163,7 @@ if (DUR > 1800 && process.env.VOLKXITI_LONGO !== '1') {
 const TEM_AUDIO = /Stream #.*Audio:/.test(info);
 const res = info.match(/Video:.*?, (\d{2,5})x(\d{2,5})/);
 let VW = res ? +res[1] : W, VH = res ? +res[2] : H;
-if (/rotate\s*:\s*(90|270|-90)/.test(info) || /rotation of -?90/.test(info)) [VW, VH] = [VH, VW]; // celular gravado "deitado"
+if (/(?:rotate\s*:\s*|rotation of )(-?90|-?270)(?:\.0+)?\b/.test(info)) [VW, VH] = [VH, VW]; // celular gravado "deitado"
 // "recorte": só uma área do quadro (marcada na tela "Editar novo vídeo"); daqui em diante o vídeo "é" a área recortada
 const RECORTE = (() => {
   let r = CFG.recorte;
@@ -209,7 +210,7 @@ const WEBCAM = (() => {
   const m = inf.match(/Duration: (\d+):(\d+):([\d.]+)/), rr = inf.match(/Video:.*?, (\d{2,5})x(\d{2,5})/);
   if (!m || !rr) { console.log(`Aviso: não consegui ler a webcam ${c.arquivo}; o vídeo sai sem ela.`); return null; }
   let cw = +rr[1], ch = +rr[2];
-  if (/rotate\s*:\s*(90|270|-90)/.test(inf) || /rotation of -?90/.test(inf)) [cw, ch] = [ch, cw];
+  if (/(?:rotate\s*:\s*|rotation of )(-?90|-?270)(?:\.0+)?\b/.test(inf)) [cw, ch] = [ch, cw];
   const dur = +m[1] * 3600 + +m[2] * 60 + +m[3];
   const modo = c.modo === 'loop' ? 'loop' : 'acompanhar';
   // área da webcam (opcional)
@@ -457,11 +458,14 @@ const volExpr = (normal, narrando) => `'${normal}-${(normal - narrando).toFixed(
 const termos = [CFG.zoomInicio === false ? '0' : '0.10*exp(-t*3)'];
 for (const c of CARIMBOS) {
   if (!c.zoom) continue;
-  if (c.final) termos.push(`gte(t,${c.t})*(${c.zoom}*exp(-max(t-${c.t},0)*5)+0.035*(t-${c.t}))`);
+  if (c.final) termos.push(`gte(t,${c.t})*(${c.zoom}*exp(-max(t-${c.t},0)*5)+min(0.035*(t-${c.t}),0.15))`);
   else termos.push(`gte(t,${c.t})*${c.zoom}*exp(-max(t-${c.t},0)*4.5)`);
 }
-for (const z of CFG.zooms || []) if (z?.zoom && Number.isFinite(+z.t)) termos.push(`gte(t,${+z.t})*${+z.zoom}*exp(-max(t-${+z.t},0)*4.5)`);
-const Z = `(1+${termos.join('+')})`;
+// QA celular (vídeo fora da tela): zoom sem teto desloca o quadro até sobrar
+// só legenda e som. "zooms" do edicao.json entra limitado a 0..0,5 (como os
+// carimbos) e o fator total Z é travado em 1..1,6 na expressão.
+for (const z of CFG.zooms || []) if (z?.zoom && Number.isFinite(+z.t)) termos.push(`gte(t,${+z.t})*${Math.min(0.5, Math.max(0, +z.zoom))}*exp(-max(t-${+z.t},0)*4.5)`);
+const Z = `clip(1+${termos.join('+')},1,1.6)`;
 // imagens por cima: cada emoji vira um PNG colorido (premium/emoji.mjs) e entra com um pulinho
 if (IMAGENS.length) {
   try {
@@ -471,12 +475,26 @@ if (IMAGENS.length) {
     console.log(`   ${IMAGENS.length} emoji(s)/figurinha(s) por cima`);
   } catch (e) { console.log(`Aviso: não consegui desenhar os emojis (${e.message}); o vídeo sai sem eles.`); IMAGENS.length = 0; }
 }
-const FILTRO_COR = CFG.filtro ? KIT_FIL?.filtroDeCor(CFG.filtro) || '' : '';
-if (CFG.filtro && !FILTRO_COR) console.log(`Aviso: filtro de cor "${typeof CFG.filtro === 'string' ? CFG.filtro : CFG.filtro?.nome}" não existe${KIT_FIL ? ` (opções: ${Object.keys(KIT_FIL.FILTROS).join(', ')})` : ' (os filtros de cor vêm do Kit Premium)'}.`);
+// filtros de cor básicos, embutidos (sem Kit): "filtro": vivo|quente|frio|pb|suave
+const FILTROS_BASICOS = {
+  vivo: 'eq=saturation=1.35:contrast=1.08:brightness=0.01',
+  quente: 'colorbalance=rs=0.12:gs=0.03:bs=-0.12,eq=saturation=1.12',
+  frio: 'colorbalance=rs=-0.10:gs=0.02:bs=0.14,eq=saturation=1.05',
+  pb: 'hue=s=0,eq=contrast=1.12',
+  suave: 'eq=saturation=0.82:contrast=0.96:brightness=0.02',
+};
+const nomeFiltro = typeof CFG.filtro === 'string' ? CFG.filtro : CFG.filtro?.nome;
+const FILTRO_COR = CFG.filtro
+  ? KIT_FIL?.filtroDeCor(CFG.filtro) || FILTROS_BASICOS[String(nomeFiltro || '').toLowerCase()] || ''
+  : '';
+if (CFG.filtro && !FILTRO_COR) console.log(`Aviso: filtro de cor "${nomeFiltro}" não existe (opções: ${Object.keys(FILTROS_BASICOS).join(', ')}${KIT_FIL ? ', ' + Object.keys(KIT_FIL.FILTROS).join(', ') : ''}). O vídeo sai sem filtro.`);
+else if (FILTRO_COR) console.log('Filtro de cor:', nomeFiltro);
 const FONTES = `'${path.join(RAIZ, 'fontes').replace(/\\/g, '/').replace(/:/g, '\\:')}'`; // ex.: 'E\:/pasta/fontes'
 const nitidez = PEQUENO ? 'unsharp=5:5:0.9:5:5:0.0,' : '';
-const zoomEtc = (FILTRO_COR ? FILTRO_COR + ',' : '') + `scale=w='trunc(${W}*${Z}/2)*2':h='trunc(${H}*${Z}/2)*2':eval=frame:flags=bicubic,`
-  + `crop=${W}:${H},setsar=1,`
+const zoomEtc = (fx = 0.5, fy = 0.5) => (FILTRO_COR ? FILTRO_COR + ',' : '') + `scale=w='trunc(${W}*${Z}/2)*2':h='trunc(${H}*${Z}/2)*2':eval=frame:flags=bicubic,`
+  // crop central explícito: sem x/y o ffmpeg centra, mas deixar explícito
+  // evita qualquer deslocamento se a escala arredondar para ímpar
+  + `crop=${W}:${H}:(iw-${W})*${fx}:(ih-${H})*${fy},setsar=1,`
   // webcam por cima: depois do zoom (não treme no punch-in) e antes da legenda (os textos ficam por cima dela)
   + (WEBCAM ? `format=yuv420p[vz];[${WEBCAM.borda > 0 ? 'vz2' : 'vz'}][cami]overlay=${WEBCAM.x + WEBCAM.borda}:${WEBCAM.y + WEBCAM.borda}:eof_action=pass:enable=@APARECE@,` : '')
   + `ass=legenda.ass:fontsdir=${FONTES}${IMAGENS.length ? '[vimg0]' : LOGO ? '[vb]' : '[v]'}`;
@@ -485,9 +503,9 @@ const filtro = ENCAIXE === 'fundo-borrado'
     `[0:v]fps=${FPS},${CROP_RECORTE}setsar=1,split[vb][vf]`,
     `[vb]scale=${W / 12}:${H / 12}:force_original_aspect_ratio=increase,crop=${W / 12}:${H / 12},boxblur=6:2,eq=brightness=-0.12:saturation=1.2,scale=${W}:${H}:flags=bicubic[vfundo]`,
     `[vf]scale=${W}:${H}:force_original_aspect_ratio=decrease:flags=lanczos,${nitidez}setsar=1[vfrente]`,
-    `[vfundo][vfrente]overlay=(W-w)/2:(H-h)/2,${zoomEtc}`,
+    `[vfundo][vfrente]overlay=(W-w)/2:(H-h)/2,${zoomEtc()}`,
   ]
-  : [`[0:v]fps=${FPS},${CROP_RECORTE}scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H}:(iw-${W})*${FOCO_X}:(ih-${H})*${FOCO_Y},${nitidez}${zoomEtc}`];
+  : [`[0:v]fps=${FPS},${CROP_RECORTE}scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H}:(iw-${W})*${FOCO_X}:(ih-${H})*${FOCO_Y},${nitidez}${zoomEtc(FOCO_X, FOCO_Y)}`];
 // áudio: [0] vídeo, [1] efeitos, depois narração e música (se tiver)
 const entradasAudio = []; const mix = [];
 let idx = 2;
@@ -542,8 +560,16 @@ const PARCIAL = path.join(TRAB, 'saida-parcial.mp4');
 fs.rmSync(PARCIAL, { force: true }); // resto de renderização interrompida
 for (const [cod, ...op] of codecs) {
   console.log('Gravando com', cod, '...');
-  const r = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-i', path.join(PASTA, VIDEO), '-i', 'efeitos.wav', ...entradasAudio, '-filter_complex_script', 'filtro.txt',
-    '-map', '[v]', '-map', '[a]', '-c:v', cod, ...op, '-pix_fmt', 'yuv420p', '-r', String(FPS), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-metadata:s:v', 'rotate=0', '-movflags', '+faststart', PARCIAL], { cwd: TRAB, stdio: ['ignore', 'inherit', 'inherit'] });
+  // ffmpeg >= 8 removeu -filter_complex_script; a forma nova é -/filter_complex.
+  // Tenta a antiga (PC do usuário) e cai para a nova se a opção não existir.
+  let r = null;
+  for (const argFiltro of [['-filter_complex_script', 'filtro.txt'], ['-/filter_complex', 'filtro.txt']]) {
+    r = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-i', path.join(PASTA, VIDEO), '-i', 'efeitos.wav', ...entradasAudio, ...argFiltro,
+      '-map', '[v]', '-map', '[a]', '-c:v', cod, ...op, '-pix_fmt', 'yuv420p', '-r', String(FPS), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-metadata:s:v', 'rotate=0', '-movflags', '+faststart', PARCIAL],
+      { cwd: TRAB, encoding: 'utf8' });
+    if (r.status === 0) break;
+    if (!/Unrecognized option/.test(String(r.stderr || ''))) { process.stderr.write(String(r.stderr || '')); break; }
+  }
   if (r.status === 0) {
     ajustarVolume(PARCIAL);
     if (VINHETAS[0] || VINHETAS[1]) colocarVinhetas(PARCIAL, cod, op);

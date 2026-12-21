@@ -15,8 +15,10 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { qrSvg } from './qr.mjs';
+import { textoParaLegenda, validarBlocos, gravarLegenda } from '../motor/legenda-texto.mjs';
 
-export const VERSAO = '0.4.1';
+export const VERSAO = '0.5.0';
 const MODO_CELULAR = process.argv.includes('--celular') || process.env.VOLKXITI_CELULAR === '1';
 if (process.argv.includes('--version') || process.argv.includes('-v')) {
   console.log('volkXiTi ' + VERSAO);
@@ -36,9 +38,10 @@ Modo celular (o telefone controla, este PC renderiza):
   ./abrir-volkXiTi-celular.sh          Linux
   abrir-volkXiTi-celular.bat           Windows (dois cliques)
   ./abrir-volkXiTi.sh --celular        equivalente, com a opção explícita
-  O terminal mostra o endereço da rede local e um código de pareamento
-  de 6 dígitos (uso único, válido por 10 minutos). No celular, na mesma
-  rede Wi-Fi, abra o endereço e digite o código uma vez. Fora de casa,
+  A tela do PC mostra um QR code e um link de pareamento em um toque
+  (uso único, válido por 10 minutos), além do código de 6 dígitos como
+  alternativa. No celular, na mesma rede Wi-Fi, aponte a câmera para o QR
+  ou abra o link. Fora de casa,
   use Tailscale nos dois aparelhos. NUNCA abra a porta no roteador.
 
 Sem --celular, a interface escuta só em http://localhost:4610 (Ctrl+C desliga).
@@ -51,7 +54,7 @@ const PROJETOS = path.join(RAIZ, 'projetos');
 const PORTA = Number(process.env.PORTA || 4610);
 const LIMITE_VIDEO = Number(process.env.VOLKXITI_LIMITE_VIDEO_MB || 2048) * 1024 * 1024;
 const LIMITE_SRT = 5 * 1024 * 1024;
-const LIMITE_JSON = 64 * 1024;
+const LIMITE_JSON = 512 * 1024; // legenda escrita/blocos editados cabem aqui
 if (!Number.isInteger(PORTA) || PORTA < 1 || PORTA > 65535) {
   console.error(`PORTA inválida: "${process.env.PORTA}". Use um número entre 1 e 65535 (padrão 4610).`);
   process.exit(1);
@@ -83,14 +86,27 @@ const HOSTS_OK = new Set(['localhost', '127.0.0.1', '::1',
 const VALIDADE_CODIGO_MS = 10 * 60 * 1000;
 const VALIDADE_SESSAO_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_TENTATIVAS = 5;
-let codigoAtual = null; // { codigo, hash, expira } — só em memória, nunca em disco/log
+let codigoAtual = null; // { codigo, hash, link, linkHash, expira } — só em memória, nunca em disco
 const tentativas = new Map(); // ip -> { n, bloqueadoAte }
 const sessoes = new Map(); // sha256(token) -> { criada, expira, ip }
 function gerarCodigo() {
   const codigo = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
-  codigoAtual = { codigo, hash: sha256(codigo), expira: Date.now() + VALIDADE_CODIGO_MS };
+  // link/QR de um toque: token aleatório forte, mesmo uso único e validade
+  // do código de 6 dígitos; usar um invalida o outro. Nunca é permanente.
+  const link = crypto.randomBytes(18).toString('base64url');
+  codigoAtual = { codigo, hash: sha256(codigo), link, linkHash: sha256(link),
+    expira: Date.now() + VALIDADE_CODIGO_MS };
   tentativas.clear();
   return codigoAtual;
+}
+const codigoValido = () => codigoAtual && codigoAtual.expira > Date.now() ? codigoAtual : null;
+function criarSessao(req, res, tipo) {
+  codigoAtual = null; // uso único: código e link morrem juntos
+  tentativas.delete(ipRemoto(req));
+  const token = crypto.randomBytes(32).toString('base64url');
+  sessoes.set(sha256(token), { criada: Date.now(), expira: Date.now() + VALIDADE_SESSAO_MS, ip: ipRemoto(req) });
+  console.log('Celular pareado (' + tipo + '). Sessões ativas: ' + sessoes.size + '.');
+  return cookieSessao(token);
 }
 if (MODO_CELULAR) gerarCodigo();
 const ehLocal = (req) => {
@@ -298,6 +314,26 @@ const servidor = http.createServer(async (req, res) => {
     }
     if (rota === '/parear' && req.method === 'GET') {
       if (autenticado) { res.writeHead(302, { location: '/' }); return res.end(); }
+      const tokenLink = url.searchParams.get('c');
+      if (tokenLink) {
+        // um toque: QR/link com token de uso único (10 min), mesma proteção do código
+        if (!MODO_CELULAR || local) { res.writeHead(302, { location: '/parear?erro=link' }); return res.end(); }
+        const ip = ipRemoto(req);
+        const tent = tentativas.get(ip) || { n: 0, bloqueadoAte: 0 };
+        const atual = codigoValido();
+        const okLink = atual && tent.bloqueadoAte <= Date.now() &&
+          crypto.timingSafeEqual(Buffer.from(sha256(tokenLink)), Buffer.from(atual.linkHash));
+        if (!okLink) {
+          tent.n++;
+          if (tent.n >= MAX_TENTATIVAS) { tent.bloqueadoAte = Date.now() + VALIDADE_CODIGO_MS; tent.n = 0; }
+          tentativas.set(ip, tent);
+          res.writeHead(302, { location: '/parear?erro=link' });
+          return res.end();
+        }
+        res.writeHead(302, { location: '/', 'set-cookie': criarSessao(req, res, 'QR/link'),
+          'cache-control': 'no-store' });
+        return res.end();
+      }
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8',
         'x-content-type-options': 'nosniff', 'content-security-policy': CSP });
       return res.end(arquivoPublico('parear.html'));
@@ -321,14 +357,9 @@ const servidor = http.createServer(async (req, res) => {
           ? 'código errado. Confira os 6 dígitos no terminal do PC.'
           : 'código expirado ou já usado. Gere um novo no PC (botão na tela ou reinicie o modo celular).' });
       }
-      codigoAtual = null; // uso único
-      tentativas.delete(ip);
-      const token = crypto.randomBytes(32).toString('base64url');
-      sessoes.set(sha256(token), { criada: Date.now(), expira: Date.now() + VALIDADE_SESSAO_MS, ip });
-      console.log('Celular pareado. Sessões ativas: ' + sessoes.size + '.');
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8',
         'x-content-type-options': 'nosniff', 'cache-control': 'no-store',
-        'set-cookie': cookieSessao(token) });
+        'set-cookie': criarSessao(req, res, 'código') });
       return res.end(JSON.stringify({ ok: true }));
     }
     /* --- daqui em diante: só PC local ou celular pareado --- */
@@ -347,9 +378,15 @@ const servidor = http.createServer(async (req, res) => {
       modoCelular: MODO_CELULAR, remoto: !local, pareado: !local && autenticado });
     if (rota === '/api/celular' && req.method === 'GET') {
       if (!local) return json(res, 403, { erro: 'só no PC dá para ver o código de pareamento' });
+      const atual = codigoValido();
       return json(res, 200, { modo: MODO_CELULAR,
-        enderecos: ENDERECOS.map((e) => ({ url: `http://${e.ip}:${PORTA}`, tipo: e.tipo })),
-        codigo: codigoAtual && codigoAtual.expira > Date.now() ? codigoAtual.codigo : null,
+        enderecos: ENDERECOS.map((e) => {
+          const urlBase = `http://${e.ip}:${PORTA}`;
+          const link = atual ? `${urlBase}/parear?c=${atual.link}` : null;
+          return { url: urlBase, tipo: e.tipo, link,
+            qr: link ? qrSvg(link, 'QR para parear o celular (' + e.tipo + ')') : null };
+        }),
+        codigo: atual ? atual.codigo : null,
         codigoExpiraEmSeg: codigoAtual ? Math.max(0, Math.round((codigoAtual.expira - Date.now()) / 1000)) : 0,
         sessoes: [...sessoes.values()].filter((s) => s.expira > Date.now()).length });
     }
@@ -371,6 +408,13 @@ const servidor = http.createServer(async (req, res) => {
         'x-content-type-options': 'nosniff', 'cache-control': 'no-store',
         'set-cookie': cookieApagar });
       return res.end(JSON.stringify({ ok: true }));
+    }
+    if (rota === '/api/legenda/previa' && req.method === 'POST') {
+      const corpo = await corpoJson(req);
+      try {
+        const blocos = textoParaLegenda(String(corpo.texto || ''), Number(corpo.duracao));
+        return json(res, 200, { ok: true, blocos });
+      } catch (e) { return json(res, 400, { erro: e.message }); }
     }
     if (rota === '/api/projetos' && req.method === 'GET') {
       const lista = fs.readdirSync(PROJETOS, { withFileTypes: true })
@@ -418,6 +462,25 @@ const servidor = http.createServer(async (req, res) => {
         return json(res, 400, { erro: 'envie o vídeo original antes de editar' });
       if (op.musica !== undefined && !MUSICAS_OK.includes(String(op.musica)))
         return json(res, 400, { erro: 'música desconhecida: ' + op.musica });
+      const FILTROS_OK = ['', 'vivo', 'quente', 'frio', 'pb', 'suave'];
+      if (op.filtro !== undefined && !FILTROS_OK.includes(String(op.filtro)))
+        return json(res, 400, { erro: 'filtro de cor desconhecido: ' + op.filtro });
+      // legenda escrita/colada na tela (sem .srt): distribui os tempos pela
+      // duração real do vídeo e grava legenda.srt + palavras.json
+      const temTextoLegenda = String(op.legendaTexto || '').trim().length > 0;
+      const temBlocosLegenda = Array.isArray(op.legendaBlocos) && op.legendaBlocos.length > 0;
+      let legendaEscrita = null;
+      if (temTextoLegenda || temBlocosLegenda) {
+        const sonda = sondarVideo(path.join(pasta, 'original.mp4'));
+        if (!sonda.ok || !sonda.duracao)
+          return json(res, 400, { erro: 'não consegui saber a duração do vídeo para distribuir a legenda escrita' });
+        try {
+          const blocos = temBlocosLegenda
+            ? validarBlocos(op.legendaBlocos, sonda.duracao)
+            : textoParaLegenda(String(op.legendaTexto), sonda.duracao);
+          legendaEscrita = gravarLegenda(pasta, blocos);
+        } catch (e) { return json(res, 400, { erro: e.message }); }
+      }
       // editor de linha do tempo: carimbos editados na tela (tempo|texto|cor por linha)
       const CORES_OK = ['verde', 'vermelho', 'branco', 'ouro'];
       const carimbos = String(op.carimbos || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
@@ -427,19 +490,28 @@ const servidor = http.createServer(async (req, res) => {
           cor: CORES_OK.includes(String(cor || '').toLowerCase()) ? String(cor).toLowerCase() : 'verde', som: 'ding', zoom: 0.1 };
       }).filter((c) => c.txt);
       const encaixe = op.encaixe === 'fundo-borrado' ? 'fundo-borrado' : 'cortar';
-      if (op.semLegenda) { // confirmou na tela: não reaproveita legenda de edição anterior
+      if (op.semLegenda && !legendaEscrita) { // confirmou na tela: não reaproveita legenda anterior
         fs.rmSync(path.join(pasta, 'palavras.json'), { force: true });
         fs.rmSync(path.join(pasta, 'legenda.srt'), { force: true });
       }
       enfileirar(id, async (log) => {
-        if (op.semLegenda) log('Sem legenda .srt: o vídeo sai SEM legenda na tela.\n');
+        if (legendaEscrita) log(`Legenda escrita na tela: ${legendaEscrita.blocos} blocos, ${legendaEscrita.palavras} palavras (tempos distribuídos pela duração).\n`);
+        else if (op.semLegenda) log('Sem legenda: o vídeo sai SEM legenda na tela.\n');
         await rodar(['motor/montar.mjs', '--pasta', 'video-' + id,
           ...(op.musica ? ['--musica', String(op.musica)] : ['--sem-musica']),
           ...(op.horizontal ? ['--horizontal'] : ['--vertical']),
           '--encaixe', encaixe, '--refazer'], log);
-        if (carimbos.length) {
+        {
           const arq = path.join(pasta, 'edicao.json');
-          const ed = JSON.parse(fs.readFileSync(arq, 'utf8')); ed.carimbos = carimbos;
+          const ed = JSON.parse(fs.readFileSync(arq, 'utf8'));
+          if (carimbos.length) ed.carimbos = carimbos;
+          const tituloDestaque = String(op.tituloDestaque || '').trim().slice(0, 60);
+          if (tituloDestaque) {
+            ed.carimbos = [{ t: 0.3, ate: 2.8, txt: tituloDestaque.toUpperCase(),
+              cor: 'ouro', som: 'ding', zoom: 0.12 },
+              ...(Array.isArray(ed.carimbos) ? ed.carimbos : [])];
+          }
+          if (op.filtro) ed.filtro = String(op.filtro); else delete ed.filtro;
           fs.writeFileSync(arq, JSON.stringify(ed, null, 1));
         }
         await rodar(['motor/editar.mjs', '--pasta', 'video-' + id], log);
@@ -542,8 +614,12 @@ servidor.listen(PORTA, MODO_CELULAR ? '0.0.0.0' : '127.0.0.1', () => {
     if (!ENDERECOS.length)
       console.log('  Não achei endereço de rede local. Confira o Wi-Fi/cabo e abra de novo.');
     for (const e of ENDERECOS) console.log(`  No celular (${e.tipo}): http://${e.ip}:${PORTA}`);
-    console.log(`  Código de pareamento: ${codigoAtual.codigo}  (uso único, válido por 10 minutos)`);
-    console.log('  Digite o código uma vez no celular. Depois ele fica pareado por 30 dias,');
+    console.log('  Um toque: aponte a câmera do celular para o QR code na tela do PC');
+    console.log('  (painel "Usar pelo celular"), ou abra o link de pareamento:');
+    for (const e of ENDERECOS)
+      console.log(`    http://${e.ip}:${PORTA}/parear?c=${codigoAtual.link}`);
+    console.log(`  Alternativa: código de pareamento ${codigoAtual.codigo}  (uso único, válido por 10 minutos)`);
+    console.log('  Depois de parear, o celular fica conectado por 30 dias,');
     console.log('  até você clicar em "Desconectar celulares" na tela do PC.');
     console.log('  Segurança: use só na sua rede ou pelo Tailscale. NUNCA abra esta porta');
     console.log('  no roteador para a internet.');

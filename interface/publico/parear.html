@@ -54,8 +54,9 @@ background:var(--erro-fundo);color:var(--erro);border:1px solid var(--erro)}
     <b>volk<span>XiTi</span></b>
   </div>
   <h1>Parear este celular</h1>
-  <p>Digite o código de 6 dígitos que aparece no terminal do PC (ou na tela do
-  PC, em “Usar pelo celular”). É uma vez só: depois este aparelho fica pareado
+  <p>Da próxima vez, aponte a câmera para o QR code na tela do PC e entra
+  direto. Ou digite aqui o código de 6 dígitos que aparece no PC, em
+  “Usar pelo celular”. É uma vez só: depois este aparelho fica pareado
   por 30 dias, e o PC continua fazendo a renderização.</p>
   <form id="form">
     <label for="codigo">Código de pareamento</label>
@@ -64,7 +65,7 @@ background:var(--erro-fundo);color:var(--erro);border:1px solid var(--erro)}
     <button id="entrar" type="submit">Parear e abrir o volkXiTi</button>
   </form>
   <div class="aviso" id="erro" role="alert" hidden></div>
-  <p class="rodape">O código vale por 10 minutos e só pode ser usado uma vez.
+  <p class="rodape">QR, link e código valem por 10 minutos e só podem ser usados uma vez.
   Use apenas na sua rede Wi-Fi ou pelo Tailscale — nunca exponha o PC na internet.</p>
 </main>
 <script>
@@ -100,6 +101,12 @@ form.addEventListener('submit', async (e) => {
     campo.select();
   }
 });
+if (new URLSearchParams(location.search).get('erro') === 'link') {
+  erro.textContent = 'Esse link/QR de pareamento expirou ou já foi usado. ' +
+    'Gere um novo na tela do PC, em “Usar pelo celular”, ou digite o código abaixo.';
+  erro.hidden = false;
+  history.replaceState(null, '', '/parear');
+}
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 </script>
 </body>

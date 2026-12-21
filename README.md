@@ -8,7 +8,7 @@ textos que pulam, música gerada por código e exportação local.**
 Sem IA paga · sem mensalidade · sem conta · funciona offline ·
 zero dependências npm · feito para computador modesto
 
-![versão](https://img.shields.io/badge/vers%C3%A3o-0.4.1-e4572e)
+![versão](https://img.shields.io/badge/vers%C3%A3o-0.5.0-e4572e)
 ![licença](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-2e6b53)
 ![Node](https://img.shields.io/badge/Node-20%2B-3d7a63)
 ![dependências npm](https://img.shields.io/badge/depend%C3%AAncias%20npm-0-e8b34b)
@@ -88,7 +88,8 @@ npm test                       # sanidade: sintaxe + legenda .srt
 
 | Recurso | Como funciona |
 |---|---|
-| **Legenda palavra a palavra** | Importe um `.srt` e cada palavra acende no seu tempo; sai também o `legenda.srt` final. Sem `.srt`, o vídeo sai sem legenda e a tela avisa antes |
+| **Legenda palavra a palavra** | Escreva/cole a fala na tela (os tempos são distribuídos pela duração, com ajuste bloco a bloco) ou importe um `.srt`; cada palavra acende no seu tempo e sai também o `legenda.srt` final. Sem texto e sem `.srt`, o vídeo sai sem legenda e a tela avisa antes |
+| **Título e filtro de cor** | Título de destaque pulando no começo e filtro escolhível (vivo, quente, frio, suave, preto e branco), sem kit pago |
 | **Textos que pulam** | Marque `segundo\|TEXTO\|cor` na tela, ou deixe a montagem automática por regras; palavra entre `*asteriscos*` na legenda também vira destaque |
 | **Zoom de impacto** | Punch-in nos textos de destaque e no começo do vídeo |
 | **Música e efeitos** | 6 receitas de música e 6 efeitos gerados por código (suave, alegre, lo-fi, épica, divertida, relax) — sem baixar nada, sem direito autoral de terceiros |
@@ -97,7 +98,7 @@ npm test                       # sanidade: sintaxe + legenda .srt
 | **Thumbnail e capa** | 1280×720 para YouTube, capa vertical para Reels/TikTok |
 | **Carrossel** | Slides 1080×1350 com capa e legenda do post pronta |
 | **Interface local** | Tema claro/escuro, acessível por teclado, progresso e registro da renderização, downloads ao terminar |
-| **Modo celular** | O telefone controla pela rede local ou Tailscale (pareamento com código, PWA) e o PC renderiza — veja “Usar pelo celular” |
+| **Modo celular** | O telefone controla pela rede local ou Tailscale (pareamento em um toque por QR/link, código como alternativa, PWA) e o PC renderiza — veja “Usar pelo celular” |
 | **Fila sequencial** | Uma renderização por vez, x264 `veryfast` — pensado para ~8 GB de RAM e CPU sem placa NVIDIA |
 
 ## Usar pelo celular (o telefone controla, o PC renderiza)
@@ -112,12 +113,13 @@ volkXiTi aberto.
    **`abrir-volkXiTi-celular.bat`** (Windows). Equivalente:
    `./abrir-volkXiTi.sh --celular`. Sem essa opção, nada muda: continua
    só `localhost`, como sempre.
-2. O terminal mostra o endereço da rede local (ex.: `http://192.168.0.10:4610`)
-   e um **código de pareamento de 6 dígitos**, válido por 10 minutos e de
-   uso único. O mesmo código aparece na tela do PC, em “Usar pelo celular”.
-3. No celular, na **mesma rede Wi-Fi**, abra o endereço e digite o código
-   uma vez. O aparelho fica pareado por 30 dias; para revogar, clique em
-   “Desconectar celulares” na tela do PC.
+2. A tela do PC, em “Usar pelo celular”, mostra um **QR code e um link de
+   pareamento em um toque**, além do código de 6 dígitos como alternativa.
+   QR, link e código são de uso único, válidos por 10 minutos; usar um
+   invalida os outros. O QR é gerado localmente, sem dependência nova.
+3. No celular, na **mesma rede Wi-Fi**, aponte a câmera para o QR (ou abra
+   o link, ou digite o código). O aparelho fica pareado por 30 dias; para
+   revogar, clique em “Desconectar celulares” na tela do PC.
 4. Opcional: no menu do navegador do celular, **“Adicionar à tela
    inicial”** — vira ícone como aplicativo (PWA), sem loja e sem instalar
    programa.
@@ -141,7 +143,7 @@ volkXiTi removeu:
 - Claude Code e qualquer IA paga no fluxo principal — a montagem é por
   regras locais + seus ajustes na tela;
 - Playwright/navegador dentro do motor — carrossel e thumbnail são ffmpeg puro;
-- Whisper embutido — legenda vem do seu `.srt` (transcrição continua
+- Whisper embutido — legenda vem do texto escrito/colado na tela ou do seu `.srt` (transcrição continua
   possível, opcional e leve, veja abaixo);
 - área YouTube com credenciais, banco de mídia com chaves, cenas 3D, live,
   importação de biblioteca por IA, Kit Premium;
@@ -152,7 +154,8 @@ volkXiTi removeu:
 
 - Por padrão o servidor escuta **só em `127.0.0.1`**. No modo celular
   (opt-in, `--celular`), escuta também na rede local, mas aparelho remoto
-  só entra com código de pareamento de uso único e sessão revogável
+  só entra com QR/link/código de pareamento de uso único (10 min, sem
+  token permanente no link) e sessão revogável
   (cookie `HttpOnly`, token guardado só como hash). Host/Origin são
   conferidos em todos os modos (bloqueia site externo chamando a API e
   DNS rebinding).
@@ -165,7 +168,7 @@ volkXiTi removeu:
 
 ## Transcrição opcional
 
-Sem `.srt`? Dá para transcrever com o Whisper modelo `tiny`, se você já
+Sem `.srt`? Escreva/cole a fala no editor de legenda da tela — os tempos são distribuídos pela duração do vídeo, com ajuste bloco a bloco. Para transcrever a fala sozinho, dá para usar com o Whisper modelo `tiny`, se você já
 tiver instalado — é opcional e o fluxo principal não depende disso:
 
 ```bash

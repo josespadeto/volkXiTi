@@ -4,6 +4,29 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 Versões seguem [SemVer](https://semver.org/lang/pt-BR/) enquanto o projeto
 está em 0.x: mudanças de comportamento podem vir em qualquer versão menor.
 
+## [0.5.0] — 2026-12-19
+
+Legenda sem depender de `.srt` e conexão do celular em um toque.
+
+### Adicionado
+- **Editor de legenda escrita na interface**: escreva ou cole a fala, o
+  volkXiTi divide em blocos curtos e distribui os tempos pela duração
+  real do vídeo, com prévia e ajuste manual de início/fim/texto de cada
+  bloco. Gera `legenda.srt` + `palavras.json` e a legenda palavra a
+  palavra queima igual à do `.srt` importado (que continua funcionando).
+  Sem texto e sem `.srt`, o aviso antes de renderizar continua.
+  Também pelo terminal: `motor/legenda-texto.mjs`.
+- **Pareamento em um toque**: no modo celular, a tela do PC mostra QR
+  code (gerado localmente, sem dependência nova) e link de pareamento.
+  Token de uso único com a mesma validade de 10 minutos do código de
+  6 dígitos — usar um invalida os outros, nada de token permanente.
+  Código manual, limite de tentativas e sessão revogável continuam.
+- **Título de destaque** pulando no começo do vídeo e **filtro de cor**
+  escolhível na tela (vivo, quente, frio, suave, preto e branco),
+  embutidos no motor, sem kit pago.
+- Testes: legenda escrita (unidade + renderização com quadro conferido),
+  filtro aplicado e QR local nos testes rápido e de renderização.
+
 ## [0.4.1] — 2026-12-19
 
 Correção dos problemas relatados no primeiro vídeo real: saída 9:16

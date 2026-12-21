@@ -7,6 +7,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { srtParaPalavras } from './srt.mjs';
 import { montarEdicao } from './montar.mjs';
+import { textoParaLegenda, blocosParaSrt, validarBlocos } from './legenda-texto.mjs';
+import { matrizQr, qrSvg } from '../interface/qr.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let falhas = 0;
@@ -17,7 +19,7 @@ const conferir = (nome, ok) => {
 
 const modulos = [
   ...fs.readdirSync(path.join(RAIZ, 'motor')).filter((f) => f.endsWith('.mjs')).map((f) => 'motor/' + f),
-  'interface/servidor.mjs',
+  'interface/servidor.mjs', 'interface/qr.mjs',
 ];
 for (const m of modulos) {
   const r = spawnSync(process.execPath, ['--check', path.join(RAIZ, m)], { encoding: 'utf8' });
@@ -43,6 +45,34 @@ const html = fs.readFileSync(path.join(RAIZ, 'interface', 'publico', 'index.html
 conferir('interface tem seletor de enquadramento', html.includes('id="encaixe"'));
 conferir('interface avisa sem legenda .srt', html.includes('sai SEM legenda'));
 conferir('licença AGPL presente', fs.existsSync(path.join(RAIZ, 'LICENSE')));
+// legenda escrita sem .srt (0.5.0)
+const blocosEscritos = textoParaLegenda(
+  'Olá mundo, este é um teste de legenda escrita. Ela aparece palavra por palavra no vídeo!', 6);
+conferir('legenda escrita vira blocos com tempos', blocosEscritos.length >= 2 &&
+  blocosEscritos[0].inicio >= 0 && blocosEscritos.at(-1).fim <= 6 &&
+  blocosEscritos.every((b, i) => b.fim > b.inicio && (i === 0 || b.inicio >= blocosEscritos[i - 1].fim)));
+conferir('legenda escrita gera .srt que volta como palavras',
+  srtParaPalavras(blocosParaSrt(blocosEscritos)).length >= 10);
+let erroTextoVazio = false;
+try { textoParaLegenda('   ', 6); } catch { erroTextoVazio = true; }
+conferir('legenda escrita vazia é recusada com erro', erroTextoVazio);
+let erroSemDuracao = false;
+try { textoParaLegenda('fala qualquer', 0); } catch { erroSemDuracao = true; }
+conferir('legenda escrita sem duração é recusada com erro', erroSemDuracao);
+conferir('blocos ajustados à mão são validados',
+  validarBlocos([{ inicio: 0.2, fim: 2, texto: 'oi' }], 6)[0].texto === 'oi');
+conferir('interface tem editor de legenda escrita', html.includes('id="legenda-texto"') &&
+  html.includes('id="distribuir-legenda"'));
+conferir('interface tem título de destaque e filtro de cor',
+  html.includes('id="titulo-destaque"') && html.includes('id="filtro"'));
+// QR local de pareamento (0.5.0)
+const matriz = matrizQr('http://192.168.0.10:4610/parear?c=abc123');
+conferir('QR local gera matriz com localizadores', matriz.length === 29 &&
+  matriz[0][0] && matriz[0][6] && matriz[6][0] && !matriz[7][0]);
+conferir('QR local gera SVG', qrSvg('http://192.168.0.10:4610/parear?c=abc123').includes('<svg'));
+let erroQrLongo = false;
+try { matrizQr('a'.repeat(500)); } catch { erroQrLongo = true; }
+conferir('QR local recusa texto longo demais', erroQrLongo);
 
 if (falhas) { console.error('\n' + falhas + ' falha(s) no teste rápido.'); process.exit(1); }
 console.log('\nTeste rápido aprovado (' + modulos.length + ' módulos).');

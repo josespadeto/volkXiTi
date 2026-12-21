@@ -1,4 +1,4 @@
-# volkXiTi 0.4.1 no AnduinOS — passo a passo
+# volkXiTi 0.5.0 no AnduinOS — passo a passo
 
 ## 1. Instalar o que falta (uma vez)
 ```bash
@@ -36,10 +36,12 @@ Abre http://localhost:4610 no navegador padrão. Ctrl+C no terminal desliga.
 Se já houver um volkXiTi aberto, abrir de novo só mostra a janela dele.
 A tela tem tema claro/escuro (botão no topo, a escolha fica salva no
 navegador), progresso com tempo decorrido e registro detalhado recolhível.
-Conferir a versão: `node interface/servidor.mjs --version` (0.4.1) e
+Conferir a versão: `node interface/servidor.mjs --version` (0.5.0) e
 `npm test` para o teste rápido de sanidade.
 Na tela: nome do projeto (pode ter acento e espaço) → vídeo MP4/MOV/WebM
-(até 2 GB) → legenda `.srt` (opcional) → música → textos que pulam
+(até 2 GB) → legenda escrita/colada na tela (botão “Distribuir tempos
+e ajustar” para conferir bloco a bloco) ou arquivo `.srt` → título de
+destaque e filtro de cor (opcionais) → música → textos que pulam
 (cores: verde, vermelho, branco, ouro; ou deixe vazio para a montagem
 automática) → **Editar agora**. Quando ficar pronto, baixe o vídeo, a
 legenda e a thumbnail pelos links. O carrossel também mostra os links
@@ -50,10 +52,11 @@ de download de cada slide quando termina.
 ```bash
 ./abrir-volkXiTi-celular.sh
 ```
-O terminal mostra o endereço da rede local (ex.: `http://192.168.0.10:4610`)
-e um código de pareamento de 6 dígitos, válido por 10 minutos e de uso
-único. No celular, na mesma rede Wi-Fi, abra o endereço, digite o código
-uma vez e use normalmente — enviar vídeo/legenda, acompanhar e baixar o
+A tela do PC, em “Usar pelo celular”, mostra um QR code e um link de
+pareamento em um toque, além do código de 6 dígitos como alternativa —
+todos de uso único, válidos por 10 minutos. No celular, na mesma rede
+Wi-Fi, aponte a câmera para o QR (ou abra o link/digite o código) e use
+normalmente — enviar vídeo/legenda, acompanhar e baixar o
 pronto. O PC precisa ficar ligado renderizando. Opcional: “Adicionar à
 tela inicial” no navegador do celular vira ícone de aplicativo (PWA).
 Fora de casa: Tailscale no PC e no celular, usando o endereço `100.x.x.x`
@@ -65,6 +68,7 @@ Para revogar o acesso, “Desconectar celulares” na tela do PC.
 mkdir -p projetos/video-meu-video
 cp ~/Videos/original.mp4 projetos/video-meu-video/original.mp4
 node motor/srt.mjs    --pasta video-meu-video --srt legenda.srt   # se tiver .srt
+node motor/legenda-texto.mjs --pasta video-meu-video --duracao 42 --texto "fala aqui"  # ou legenda escrita
 node motor/montar.mjs --pasta video-meu-video --musica suave      # monta edicao.json
 node motor/editar.mjs --pasta video-meu-video                     # renderiza
 node motor/thumbnail.mjs --pasta video-meu-video --texto "TÍTULO"
