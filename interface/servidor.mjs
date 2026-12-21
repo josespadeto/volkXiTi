@@ -17,8 +17,10 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { qrSvg } from './qr.mjs';
 import { textoParaLegenda, validarBlocos, gravarLegenda } from '../motor/legenda-texto.mjs';
+import { MUSICAS } from '../motor/musica.mjs';
+import { lerBiblioteca, importarSom, caminhoSom, EXT_AUDIO } from '../motor/sons.mjs';
 
-export const VERSAO = '0.5.0';
+export const VERSAO = '0.6.0'; // linha do PC (o Android segue numeração própria, 0.6.3+)
 const MODO_CELULAR = process.argv.includes('--celular') || process.env.VOLKXITI_CELULAR === '1';
 if (process.argv.includes('--version') || process.argv.includes('-v')) {
   console.log('volkXiTi ' + VERSAO);
@@ -54,6 +56,7 @@ const PROJETOS = path.join(RAIZ, 'projetos');
 const PORTA = Number(process.env.PORTA || 4610);
 const LIMITE_VIDEO = Number(process.env.VOLKXITI_LIMITE_VIDEO_MB || 2048) * 1024 * 1024;
 const LIMITE_SRT = 5 * 1024 * 1024;
+const LIMITE_MUSICA = 100 * 1024 * 1024; // música enviada (mp3/wav/m4a/ogg...)
 const LIMITE_JSON = 512 * 1024; // legenda escrita/blocos editados cabem aqui
 if (!Number.isInteger(PORTA) || PORTA < 1 || PORTA > 65535) {
   console.error(`PORTA inválida: "${process.env.PORTA}". Use um número entre 1 e 65535 (padrão 4610).`);
@@ -260,11 +263,14 @@ function sondarVideo(arq) {
   const dur = info.match(/Duration: (\d+):(\d+):([\d.]+)/);
   return { ok: /Stream #.*Video:/.test(info) && !!dur, duracao: dur ? +dur[1] * 3600 + +dur[2] * 60 + +dur[3] : 0 };
 }
-const MUSICAS_OK = ['', 'suave', 'alegre', 'lofi', 'epica', 'divertida', 'relax'];
+const MUSICAS_GERADAS = Object.entries(MUSICAS).map(([id, nome]) => ({ id, nome }));
+const musicasDoUsuario = () => lerBiblioteca().filter((s) => s.tipo === 'musica');
+const musicaValida = (id) => id === '' || !!MUSICAS[id] || musicasDoUsuario().some((s) => s.id === id);
+const limitar = (v, padrao, min, max) => Number.isFinite(+v) ? Math.min(max, Math.max(min, +v)) : padrao;
 const BAIXAVEIS = /^(video_editado\.mp4|legenda\.srt|thumb\.jpg|capa\.jpg|carrossel\/(slide-\d{2}\.png|legenda\.txt))$/;
 
 const CSP = "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; " +
-  "img-src 'self' data:; manifest-src 'self'; worker-src 'self'";
+  "img-src 'self' data:; media-src 'self'; manifest-src 'self'; worker-src 'self'";
 const arquivoPublico = (nome) => fs.readFileSync(path.join(RAIZ, 'interface', 'publico', nome));
 
 const servidor = http.createServer(async (req, res) => {
@@ -416,6 +422,67 @@ const servidor = http.createServer(async (req, res) => {
         return json(res, 200, { ok: true, blocos });
       } catch (e) { return json(res, 400, { erro: e.message }); }
     }
+    /* --- músicas: geradas pelo programa + biblioteca do usuário (sons/musicas) --- */
+    if (rota === '/api/musicas' && req.method === 'GET') {
+      return json(res, 200, { geradas: MUSICAS_GERADAS,
+        suas: musicasDoUsuario().map((s) => ({ id: s.id, nome: s.nome,
+          duracao: s.duracao ?? null, licenca: s.licenca || '', origem: s.origem || '' })) });
+    }
+    if (rota === '/api/musicas/enviar' && req.method === 'PUT') {
+      const nomeOriginal = String(url.searchParams.get('nome') || 'musica.mp3').slice(0, 120);
+      const licenca = String(url.searchParams.get('licenca') || '').slice(0, 200) || undefined;
+      const ext = path.extname(nomeOriginal).toLowerCase();
+      if (!EXT_AUDIO.includes(ext))
+        return json(res, 400, { erro: 'formato de música não aceito: envie MP3, WAV, M4A, OGG, FLAC ou AAC' });
+      const tmp = path.join(PROJETOS, '.envio-musica-' + crypto.randomBytes(6).toString('hex') + ext);
+      try {
+        const bytes = await gravarUpload(req, tmp, LIMITE_MUSICA);
+        if (!bytes) return json(res, 400, { erro: 'arquivo vazio: escolha a música' });
+        const item = await importarSom(tmp, { nomeOriginal, tipo: 'musica', licenca });
+        return json(res, 200, { ok: true, musica: { id: item.id, nome: item.nome, duracao: item.duracao } });
+      } catch (e) { return json(res, e.status || 400, { erro: e.message }); }
+      finally { fs.rmSync(tmp, { force: true }); }
+    }
+    let mPrevia;
+    if ((mPrevia = rota.match(/^\/api\/musicas\/previa\/([a-z0-9-]+)$/)) && req.method === 'GET') {
+      const id = mPrevia[1];
+      let arq, tipo;
+      if (MUSICAS[id]) {
+        // prévia de 14 s da receita gerada, em cache (semente fixa: é só para ouvir o estilo)
+        const dir = path.join(PROJETOS, '.previas-musica'); fs.mkdirSync(dir, { recursive: true });
+        arq = path.join(dir, id + '.wav'); tipo = 'audio/wav';
+        if (!fs.existsSync(arq)) {
+          await new Promise((ok, falha) => {
+            const proc = spawn(process.execPath,
+              ['motor/musica.mjs', '--tocar', id, '--dur', '14', '--semente', '1', '--saida', arq],
+              { cwd: RAIZ, windowsHide: true });
+            proc.on('error', falha);
+            proc.on('close', (c) => c === 0 ? ok() : falha(new Error('não consegui gerar a prévia dessa música')));
+          });
+        }
+      } else {
+        const minha = musicasDoUsuario().find((s) => s.id === id);
+        if (!minha) return json(res, 404, { erro: 'música não encontrada na biblioteca' });
+        arq = caminhoSom(minha);
+        tipo = { '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.oga': 'audio/ogg',
+          '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.flac': 'audio/flac', '.opus': 'audio/opus',
+          '.webm': 'audio/webm' }[path.extname(arq).toLowerCase()] || 'application/octet-stream';
+      }
+      const tam = fs.statSync(arq).size;
+      const faixa = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ''));
+      if (faixa) { // o player do navegador pede trechos para avançar/voltar
+        const ini = faixa[1] ? +faixa[1] : 0;
+        const fim = faixa[2] ? Math.min(+faixa[2], tam - 1) : tam - 1;
+        if (ini > fim) { res.writeHead(416, { 'content-range': `bytes */${tam}` }); return res.end(); }
+        res.writeHead(206, { 'content-type': tipo, 'accept-ranges': 'bytes',
+          'content-range': `bytes ${ini}-${fim}/${tam}`, 'content-length': fim - ini + 1,
+          'x-content-type-options': 'nosniff', 'cache-control': 'no-store' });
+        return fs.createReadStream(arq, { start: ini, end: fim }).pipe(res);
+      }
+      res.writeHead(200, { 'content-type': tipo, 'accept-ranges': 'bytes', 'content-length': tam,
+        'x-content-type-options': 'nosniff', 'cache-control': 'no-store' });
+      return fs.createReadStream(arq).pipe(res);
+    }
     if (rota === '/api/projetos' && req.method === 'GET') {
       const lista = fs.readdirSync(PROJETOS, { withFileTypes: true })
         .filter((d) => d.isDirectory() && d.name.startsWith('video-')).map((d) => {
@@ -460,8 +527,16 @@ const servidor = http.createServer(async (req, res) => {
       const op = await corpoJson(req);
       if (!fs.existsSync(path.join(pasta, 'original.mp4')))
         return json(res, 400, { erro: 'envie o vídeo original antes de editar' });
-      if (op.musica !== undefined && !MUSICAS_OK.includes(String(op.musica)))
-        return json(res, 400, { erro: 'música desconhecida: ' + op.musica });
+      if (op.musica !== undefined && !musicaValida(String(op.musica)))
+        return json(res, 400, { erro: 'música desconhecida: ' + op.musica + ' (escolha uma gerada ou envie a sua em Música de fundo)' });
+      const musicaOp = {
+        volumePct: limitar(op.musicaVolumePct, 100, 0, 200),
+        fadeIn: limitar(op.musicaFadeIn, 0.3, 0, 10),
+        fadeOut: limitar(op.musicaFadeOut, 1.5, 0, 10),
+        inicio: limitar(op.musicaInicio, 0, 0, 3600),
+        repetir: op.musicaRepetir !== false,
+        abaixarNaFala: op.musicaAbaixarNaFala !== false,
+      };
       const FILTROS_OK = ['', 'vivo', 'quente', 'frio', 'pb', 'suave'];
       if (op.filtro !== undefined && !FILTROS_OK.includes(String(op.filtro)))
         return json(res, 400, { erro: 'filtro de cor desconhecido: ' + op.filtro });
@@ -512,6 +587,14 @@ const servidor = http.createServer(async (req, res) => {
               ...(Array.isArray(ed.carimbos) ? ed.carimbos : [])];
           }
           if (op.filtro) ed.filtro = String(op.filtro); else delete ed.filtro;
+          if (op.musica) {
+            // volume da tela (%) sobre o nível padrão do motor; ducking usa o "narrando"
+            ed.musicaVolume = { normal: +(0.32 * musicaOp.volumePct / 100).toFixed(4),
+              narrando: +(0.11 * musicaOp.volumePct / 100).toFixed(4) };
+            ed.musicaFadeIn = musicaOp.fadeIn; ed.musicaFadeOut = musicaOp.fadeOut;
+            ed.musicaInicio = musicaOp.inicio; ed.musicaRepetir = musicaOp.repetir;
+            ed.musicaAbaixarNaFala = musicaOp.abaixarNaFala;
+          }
           fs.writeFileSync(arq, JSON.stringify(ed, null, 1));
         }
         await rodar(['motor/editar.mjs', '--pasta', 'video-' + id], log);

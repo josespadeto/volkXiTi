@@ -74,5 +74,12 @@ let erroQrLongo = false;
 try { matrizQr('a'.repeat(500)); } catch { erroQrLongo = true; }
 conferir('QR local recusa texto longo demais', erroQrLongo);
 
+// música de fundo escolhível (PC 0.6.0)
+conferir('interface tem seletor/prévia/envio de música', html.includes('id="musica"') &&
+  html.includes('id="musica-ouvir"') && html.includes('id="musica-arquivo"') &&
+  html.includes('id="musica-volume"') && html.includes('id="musica-repetir"') &&
+  html.includes('id="musica-abaixar"'));
+conferir('interface linka bibliotecas gratuitas sem embutir música de terceiros',
+  html.includes('youtube.com/audiolibrary/music') && html.includes('pixabay.com/music'));
 if (falhas) { console.error('\n' + falhas + ' falha(s) no teste rápido.'); process.exit(1); }
 console.log('\nTeste rápido aprovado (' + modulos.length + ' módulos).');

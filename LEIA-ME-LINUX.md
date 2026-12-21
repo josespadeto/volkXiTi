@@ -1,4 +1,4 @@
-# volkXiTi 0.5.0 no AnduinOS — passo a passo
+# volkXiTi PC 0.6.0 no AnduinOS — passo a passo
 
 ## 1. Instalar o que falta (uma vez)
 ```bash
@@ -36,7 +36,7 @@ Abre http://localhost:4610 no navegador padrão. Ctrl+C no terminal desliga.
 Se já houver um volkXiTi aberto, abrir de novo só mostra a janela dele.
 A tela tem tema claro/escuro (botão no topo, a escolha fica salva no
 navegador), progresso com tempo decorrido e registro detalhado recolhível.
-Conferir a versão: `node interface/servidor.mjs --version` (0.5.0) e
+Conferir a versão: `node interface/servidor.mjs --version` (0.6.0) e
 `npm test` para o teste rápido de sanidade.
 Na tela: nome do projeto (pode ter acento e espaço) → vídeo MP4/MOV/WebM
 (até 2 GB) → legenda escrita/colada na tela (botão “Distribuir tempos

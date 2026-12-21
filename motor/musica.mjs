@@ -103,7 +103,7 @@ export function sementeDe(txt) { let h = 2166136261; for (const ch of String(txt
 //   perigo (sem melodia, só batida grave + camada de tensão dissonante) · calmo (sem bateria, mais vazia) ·
 //   acao (bateria cheia mesmo na intro) · vitoria (parte cheia com melodia)
 export const HUMORES = ['perigo', 'calmo', 'acao', 'vitoria'];
-export function gerarMusica({ estilo = 'tensao', dur, sr = 48000, semente = 1, humores = [] }) {
+export function gerarMusica({ estilo = 'tensao', dur, sr = 48000, semente = 1, humores = [], fadeIn = 0.3, fadeOut = 1.0 }) {
   if (!RECEITAS[estilo]) estilo = MUSICA_RESERVA();
   if (!estilo) { const n = Math.ceil((dur + 1) * sr); return { L: new Float32Array(n), R: new Float32Array(n), info: { estilo: null, bpm: 0, tom: 0, progA: '-', progB: '-' } }; }
   const R0 = RECEITAS[estilo];
@@ -251,7 +251,7 @@ export function gerarMusica({ estilo = 'tensao', dur, sr = 48000, semente = 1, h
   // normaliza + entrada e saída suaves
   let pico = 1e-9; for (let i = 0; i < N; i++) pico = Math.max(pico, Math.abs(ML[i]), Math.abs(MR[i]));
   const ganho = 0.85 * (R0.ganho ?? 1); // ganho: as mais cheias (pad contínuo, grave 808) abaixam para soar no nível das outras
-  for (let i = 0; i < N; i++) { const t = i / sr, env = Math.min(1, t / 0.3) * Math.max(0, Math.min(1, (dur - t) / 1.0)); ML[i] *= ganho / pico * env; MR[i] *= ganho / pico * env; }
+  for (let i = 0; i < N; i++) { const t = i / sr, env = (fadeIn > 0 ? Math.min(1, t / fadeIn) : 1) * (fadeOut > 0 ? Math.max(0, Math.min(1, (dur - t) / fadeOut)) : 1); ML[i] *= ganho / pico * env; MR[i] *= ganho / pico * env; }
   return { L: ML, R: MR, info: { estilo, bpm: Math.round(bpm), tom: tr, progA: R0.progs[iA], progB: R0.progs[iB] } };
 }
 

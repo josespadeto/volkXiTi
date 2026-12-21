@@ -178,6 +178,19 @@ button.secundario:hover{border-color:var(--texto-3)}
 .qr-pareamento{display:grid;justify-items:center;gap:8px;margin:14px 0 4px;text-align:center}
 .qr-pareamento svg{width:196px;height:196px;border-radius:12px;border:1px solid var(--linha-2);background:#fff}
 .qr-pareamento .link-pareamento{font-size:13px;word-break:break-all}
+.musica-opcoes{display:grid;gap:10px;margin-top:10px}
+.musica-opcoes .linha{align-items:end}
+.musica-opcoes input[type=range]{width:100%;accent-color:var(--acento)}
+.musica-opcoes input[type=number]{width:100%;padding:9px 11px;border-radius:var(--raio-p);
+  border:1px solid var(--linha-2);background:var(--campo);color:var(--texto);font:inherit;font-size:14.5px}
+.musica-opcoes label{margin:0 0 4px}
+.musica-check{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14.5px;cursor:pointer}
+.musica-check input{width:18px;height:18px;accent-color:var(--acento);flex:none}
+#musica-previa{width:100%;margin-top:8px}
+details.musicas-gratis{margin-top:14px;border:1px solid var(--linha);border-radius:var(--raio-p);
+  background:var(--cartao-2);padding:12px 14px}
+details.musicas-gratis summary{cursor:pointer;font-weight:700;font-size:14.5px}
+details.musicas-gratis p{font-size:14px;color:var(--texto-2);margin:8px 0}
 .blocos-legenda{display:grid;gap:8px;margin-top:10px}
 .blocos-legenda:empty{display:none}
 .bloco-legenda{display:grid;grid-template-columns:76px 76px 1fr;gap:8px;align-items:center}
@@ -275,16 +288,69 @@ button.secundario:hover{border-color:var(--texto-3)}
           <input id="srt" type="file" accept=".srt" aria-describedby="srt-nome">
         </label>
 
-        <div class="linha">
-          <div>
-            <label for="musica">Música gerada</label>
-            <select id="musica">
-              <option value="">Sem música</option><option value="suave">Suave</option>
-              <option value="alegre">Alegre</option><option value="lofi">Lo-fi</option>
-              <option value="epica">Épica</option><option value="divertida">Divertida</option>
-              <option value="relax">Relax</option>
-            </select>
+        <label for="musica">Música de fundo</label>
+        <select id="musica">
+          <option value="">Sem música</option>
+          <optgroup label="Geradas pelo volkXiTi (sem direito autoral)">
+            <option value="suave">Suave</option><option value="alegre">Alegre</option>
+            <option value="lofi">Lo-fi</option><option value="epica">Épica</option>
+            <option value="divertida">Divertida</option><option value="relax">Relax</option>
+          </optgroup>
+          <optgroup label="Suas músicas (pasta sons/musicas)" id="musicas-suas"></optgroup>
+        </select>
+        <div class="botoes-celular">
+          <button class="secundario" id="musica-ouvir" type="button">Ouvir prévia</button>
+        </div>
+        <audio id="musica-previa" controls preload="none" hidden></audio>
+        <p class="ajuda" id="musica-ajuda">Prévia das geradas: 14 s do estilo (no vídeo ela muda um pouco a cada projeto). As suas ficam guardadas em <code>sons/musicas</code> neste PC.</p>
+
+        <label for="musica-arquivo">…ou envie a sua música <span class="opcional">(MP3, WAV, M4A, OGG — até 100 MB)</span></label>
+        <label class="arquivo" id="caixa-musica">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <span>Escolher música<span class="arq-nome" id="musica-arquivo-nome">Baixada da biblioteca gratuita ou sua</span></span>
+          <input id="musica-arquivo" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.oga,.aac,.flac,.opus" aria-describedby="musica-arquivo-nome">
+        </label>
+        <label for="musica-licenca">Licença / atribuição <span class="opcional">(opcional — fica anotado na biblioteca)</span></label>
+        <input id="musica-licenca" type="text" placeholder="Ex.: YouTube Audio Library — sem atribuição / Pixabay — nome da faixa" autocomplete="off" maxlength="200">
+        <div class="botoes-celular">
+          <button class="secundario" id="musica-enviar" type="button">Enviar para a biblioteca</button>
+        </div>
+
+        <div class="musica-opcoes" id="musica-opcoes">
+          <div class="linha">
+            <div>
+              <label for="musica-volume">Volume da música: <output id="musica-volume-rotulo">100%</output></label>
+              <input id="musica-volume" type="range" min="0" max="200" step="5" value="100">
+            </div>
+            <div>
+              <label for="musica-inicio">Começar em <span class="opcional">(só música sua, segundos)</span></label>
+              <input id="musica-inicio" type="number" min="0" max="3600" step="1" value="0">
+            </div>
           </div>
+          <div class="linha">
+            <div>
+              <label for="musica-fade-in">Entrada suave (fade in, s)</label>
+              <input id="musica-fade-in" type="number" min="0" max="10" step="0.1" value="0.3">
+            </div>
+            <div>
+              <label for="musica-fade-out">Saída suave (fade out, s)</label>
+              <input id="musica-fade-out" type="number" min="0" max="10" step="0.1" value="1.5">
+            </div>
+          </div>
+          <label class="musica-check"><input id="musica-repetir" type="checkbox" checked>
+            Repetir a música se ela acabar antes do vídeo <span class="opcional">(desmarcado: toca uma vez e o resto fica sem música)</span></label>
+          <label class="musica-check"><input id="musica-abaixar" type="checkbox" checked>
+            Abaixar a música quando há fala <span class="opcional">(pelos tempos da legenda)</span></label>
+        </div>
+
+        <details class="musicas-gratis">
+          <summary>Músicas gratuitas para baixar (YouTube e Pixabay)</summary>
+          <p><a href="https://www.youtube.com/audiolibrary/music" target="_blank" rel="noopener noreferrer">YouTube Audio Library</a> — as músicas gratuitas do Google/YouTube. Entre com a sua conta, baixe a faixa e envie o arquivo aqui em cima. Confira o tipo de licença de cada faixa: algumas pedem <b>atribuição</b> (copiar o texto que a biblioteca mostra para a descrição do vídeo); outras são livres sem atribuição.</p>
+          <p><a href="https://pixabay.com/music/" target="_blank" rel="noopener noreferrer">Pixabay Music</a> — baixe com a sua conta e envie o arquivo aqui. Confira a licença da faixa na página dela antes de usar.</p>
+          <p>O volkXiTi não baixa música desses sites por você nem embute música de terceiros: o arquivo fica só na sua biblioteca local (<code>sons/musicas</code>), e a responsabilidade pela licença é de quem baixa. Anote a licença no campo acima ao enviar.</p>
+        </details>
+
+        <div class="linha">
           <div>
             <label for="formato">Formato de saída</label>
             <select id="formato">
@@ -390,7 +456,7 @@ button.secundario:hover{border-color:var(--texto-3)}
 </main>
 
 <footer class="rodape">
-  <b>volkXiTi 0.5.0</b> · versão leve para Linux e Windows, baseada no VolktraEditor · licença AGPL-3.0 ·
+  <b>volkXiTi PC 0.6.0</b> · versão leve para Linux e Windows, baseada no VolktraEditor · licença AGPL-3.0 ·
   renderiza 100% no seu PC
 </footer>
 
@@ -550,7 +616,13 @@ $('editar').addEventListener('click', async () => {
     ui.texto.textContent = 'Entrando na fila de renderização…';
     await pedir('/api/projetos/' + id + '/editar', { method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ musica: $('musica').value, horizontal: $('formato').value === 'h', encaixe: $('encaixe').value,
+      body: JSON.stringify({ musica: $('musica').value,
+        musicaVolumePct: Number($('musica-volume').value),
+        musicaFadeIn: Number($('musica-fade-in').value),
+        musicaFadeOut: Number($('musica-fade-out').value),
+        musicaInicio: Number($('musica-inicio').value),
+        musicaRepetir: $('musica-repetir').checked,
+        musicaAbaixarNaFala: $('musica-abaixar').checked, horizontal: $('formato').value === 'h', encaixe: $('encaixe').value,
         semLegenda: !temLegenda,
         legendaTexto: srt ? '' : legendaTexto,
         legendaBlocos: srt ? [] : legendaBlocos,
@@ -676,7 +748,54 @@ async function painelCelular() {
     '<button class="secundario" id="celular-revogar" type="button">Desconectar celulares</button></div>' +
     '<p class="ajuda">Segurança: só na sua rede ou pelo Tailscale. Nunca abra esta porta no roteador.</p>';
   $('celular-novo').addEventListener('click', async () => {
-    try { await pedir('/api/celular/novo-codigo', { method: 'POST' }); painelCelular(); }
+    try { await pedir('/api/celular/novo-codigo', { method: 'POST' }); /* música de fundo: biblioteca, prévia e envio */
+async function carregarMusicas(selecionar) {
+  try {
+    const d = await pedir('/api/musicas');
+    const grupo = $('musicas-suas');
+    grupo.innerHTML = (d.suas || []).map((s) =>
+      '<option value="' + esc(s.id) + '">' + esc(s.nome) +
+      (s.duracao ? ' · ' + Math.round(s.duracao) + ' s' : '') + '</option>').join('');
+    if (selecionar) $('musica').value = selecionar;
+    if (!(d.suas || []).length)
+      $('musica-ajuda').textContent = 'Nenhuma música sua ainda: envie um arquivo acima ou baixe uma gratuita (seção abaixo) e envie aqui. As geradas já vêm no programa.';
+  } catch (e) { /* sem biblioteca, as geradas continuam valendo */ }
+}
+$('musica-volume').addEventListener('input', () => {
+  $('musica-volume-rotulo').textContent = $('musica-volume').value + '%';
+});
+$('musica-ouvir').addEventListener('click', () => {
+  const id = $('musica').value, player = $('musica-previa');
+  if (!id) { mostrarErro('erro-editar', 'Escolha uma música primeiro para ouvir a prévia.'); $('musica').focus(); return; }
+  mostrarErro('erro-editar', '');
+  player.hidden = false;
+  player.src = '/api/musicas/previa/' + encodeURIComponent(id);
+  player.play().catch(() => {});
+});
+$('musica').addEventListener('change', () => { $('musica-previa').pause(); });
+$('musica-arquivo').addEventListener('change', () => {
+  const arq = $('musica-arquivo').files[0];
+  $('caixa-musica').classList.toggle('com-arquivo', !!arq);
+  $('musica-arquivo-nome').textContent = arq ? arq.name + ' · ' + mb(arq.size)
+    : 'Baixada da biblioteca gratuita ou sua';
+});
+$('musica-enviar').addEventListener('click', async () => {
+  const arq = $('musica-arquivo').files[0], btn = $('musica-enviar');
+  if (!arq) { mostrarErro('erro-editar', 'Escolha o arquivo da música antes de enviar.'); return; }
+  if (arq.size > 100 * 1024 * 1024) { mostrarErro('erro-editar', 'Música maior que 100 MB: reduza o arquivo antes de enviar.'); return; }
+  mostrarErro('erro-editar', ''); btn.disabled = true; btn.textContent = 'Enviando e preparando…';
+  try {
+    const d = await pedir('/api/musicas/enviar?nome=' + encodeURIComponent(arq.name) +
+      '&licenca=' + encodeURIComponent($('musica-licenca').value.trim()),
+      { method: 'PUT', body: arq });
+    await carregarMusicas(d.musica.id);
+    $('musica-ajuda').textContent = '“' + d.musica.nome + '” entrou na biblioteca e já está escolhida. ' +
+      'Volume igualado ao das músicas geradas; confira a licença anotada antes de publicar o vídeo.';
+  } catch (e) { mostrarErro('erro-editar', e.message); }
+  finally { btn.disabled = false; btn.textContent = 'Enviar para a biblioteca'; }
+});
+carregarMusicas();
+painelCelular(); }
     catch (e) { mostrarErro('erro-editar', e.message); }
   });
   $('celular-revogar').addEventListener('click', async () => {

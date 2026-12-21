@@ -17,13 +17,13 @@ const rodar = (cmd, args, op = {}) => spawnSync(cmd, args, { encoding: 'utf8', c
 
 const SRT = '1\n00:00:00,300 --> 00:00:02,800\nOla mundo teste legenda\n';
 function cenario(nome, tamanho, { comSrt = true, horizontal = false, encaixe = 'cortar',
-  legendaEscrita = false, filtro = '', edicaoExtra = null, rotacao = 0 } = {}) {
+  legendaEscrita = false, filtro = '', edicaoExtra = null, rotacao = 0, dur = 3, audioOriginal = true } = {}) {
   const pasta = path.join(TMP, 'video-' + nome);
   fs.mkdirSync(pasta, { recursive: true });
   rodar('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi',
-    '-i', `color=c=0x204060:size=${tamanho}:rate=30:duration=3`,
-    '-f', 'lavfi', '-i', 'sine=frequency=440:duration=3',
-    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest',
+    '-i', `color=c=0x204060:size=${tamanho}:rate=30:duration=${dur}`,
+    '-f', 'lavfi', '-i', audioOriginal ? `sine=frequency=220:duration=${dur}` : 'anullsrc=r=48000:cl=stereo',
+    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-t', String(dur), '-shortest',
     path.join(pasta, 'original.mp4')]);
   if (comSrt) {
     fs.writeFileSync(path.join(pasta, 'legenda.srt'), SRT);
@@ -96,6 +96,54 @@ for (const [nome, tam, op] of [
   const [r, g, b] = corMedia(c.saida);
   conferir(nome + ' sai 1080x1920 e vídeo ocupa a tela (cor média ' + [r, g, b].join(',') + ')',
     c.w === 1080 && c.h === 1920 && b > 40 && b > r);
+}
+
+// música enviada pelo usuário (PC 0.6.0): loop, sem loop, fade, volume e ducking.
+// Música sintética de 2 s (1234 Hz) posta em sons/musicas, como o usuário faria;
+// mede-se o volume médio só na faixa dos 1234 Hz de cada trecho da saída.
+const pastaMusicas = path.join(RAIZ, 'sons', 'musicas');
+fs.mkdirSync(pastaMusicas, { recursive: true });
+const arqMusicaTeste = path.join(pastaMusicas, 'teste-sintetica-1234.wav');
+rodar('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=frequency=1234:duration=2',
+  '-ac', '2', '-ar', '48000', arqMusicaTeste]);
+function volumeTrecho(saida, ini, durTrecho) {
+  const r = rodar('ffmpeg', ['-hide_banner', '-ss', String(ini), '-t', String(durTrecho), '-i', saida,
+    '-af', 'bandpass=f=1234:width_type=o:width=0.3,volumedetect', '-f', 'null', '-']);
+  const m = String(r.stderr || '').match(/mean_volume:\s*(-?[\d.]+|-inf) dB/);
+  return !m || m[1] === '-inf' ? -99 : +m[1];
+}
+const musicaBase = { musica: 'teste-sintetica-1234', musicaFadeIn: 0, musicaFadeOut: 0,
+  musicaVolume: { normal: 0.32, narrando: 0.32 }, musicaAbaixarNaFala: false, zoomInicio: false,
+  fundo: { normal: 0.25, narrando: 0.25 } }; // áudio original baixo: a música manda na medição
+try {
+  const comLoop = cenario('musica-loop', '720x1280', { dur: 6, audioOriginal: false,
+    edicaoExtra: { ...musicaBase, musicaRepetir: true } });
+  const vLoopFim = volumeTrecho(comLoop.saida, 4.5, 1);
+  conferir('música enviada repete e cobre o fim do vídeo (' + vLoopFim + ' dB)', vLoopFim > -45);
+  const semLoop = cenario('musica-sem-loop', '720x1280', { dur: 6, audioOriginal: false,
+    edicaoExtra: { ...musicaBase, musicaRepetir: false } });
+  const vSemLoopFim = volumeTrecho(semLoop.saida, 4.5, 1);
+  conferir('sem repetir, o fim fica sem música (' + vSemLoopFim + ' dB)', vSemLoopFim < -60);
+  const comFade = cenario('musica-fade-volume', '720x1280', { dur: 6, audioOriginal: true,
+    edicaoExtra: { ...musicaBase, musicaRepetir: true, musicaFadeOut: 3,
+      musicaVolume: { normal: 0.6, narrando: 0.6 } } });
+  const vFadeIni = volumeTrecho(comFade.saida, 0.2, 0.8), vFadeFim = volumeTrecho(comFade.saida, 5.2, 0.7);
+  conferir('fade out abaixa o fim da música (' + vFadeIni + ' -> ' + vFadeFim + ' dB)',
+    vFadeIni - vFadeFim > 8);
+  const volBaixo = cenario('musica-volume-baixo', '720x1280', { dur: 6, audioOriginal: true,
+    edicaoExtra: { ...musicaBase, musicaRepetir: true,
+      musicaVolume: { normal: 0.04, narrando: 0.04 } } });
+  const vBaixo = volumeTrecho(volBaixo.saida, 0.2, 0.8);
+  conferir('volume da música muda o nível (' + vBaixo + ' dB baixo x ' + vFadeIni + ' dB alto)',
+    vFadeIni - vBaixo > 5);
+  const comDuck = cenario('musica-ducking', '720x1280', { dur: 6, audioOriginal: true,
+    edicaoExtra: { ...musicaBase, musicaRepetir: true, musicaAbaixarNaFala: true,
+      musicaVolume: { normal: 0.6, narrando: 0.06 } } });
+  const vDuck = volumeTrecho(comDuck.saida, 1.0, 1);
+  conferir('ducking abaixa a música durante a fala da legenda (' + vDuck + ' dB x ' + vFadeIni + ' dB)',
+    vFadeIni - vDuck > 5);
+} finally {
+  fs.rmSync(arqMusicaTeste, { force: true });
 }
 
 fs.rmSync(TMP, { recursive: true, force: true });

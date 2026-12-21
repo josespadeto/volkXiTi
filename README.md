@@ -8,7 +8,7 @@ textos que pulam, música gerada por código e exportação local.**
 Sem IA paga · sem mensalidade · sem conta · funciona offline ·
 zero dependências npm · feito para computador modesto
 
-![versão](https://img.shields.io/badge/vers%C3%A3o-0.5.0-e4572e)
+![versão](https://img.shields.io/badge/vers%C3%A3o-PC%200.6.0-e4572e)
 ![licença](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-2e6b53)
 ![Node](https://img.shields.io/badge/Node-20%2B-3d7a63)
 ![dependências npm](https://img.shields.io/badge/depend%C3%AAncias%20npm-0-e8b34b)
@@ -93,6 +93,7 @@ npm test                       # sanidade: sintaxe + legenda .srt
 | **Textos que pulam** | Marque `segundo\|TEXTO\|cor` na tela, ou deixe a montagem automática por regras; palavra entre `*asteriscos*` na legenda também vira destaque |
 | **Zoom de impacto** | Punch-in nos textos de destaque e no começo do vídeo |
 | **Música e efeitos** | 6 receitas de música e 6 efeitos gerados por código (suave, alegre, lo-fi, épica, divertida, relax) — sem baixar nada, sem direito autoral de terceiros |
+| **Sua música de fundo** | Envie MP3/WAV/M4A/OGG (ex.: baixada da [YouTube Audio Library](https://www.youtube.com/audiolibrary/music) ou do [Pixabay Music](https://pixabay.com/music/)), ouça a prévia, ajuste volume, início, fade in/out, repetir ou não, e abaixar na fala. Fica na biblioteca local `sons/musicas`, com a licença anotada por você — confira a atribuição que cada faixa pede |
 | **Enquadramento** | Padrão: preencher a tela cortando o excesso (horizontal vira 9:16 de verdade); opção de vídeo inteiro com fundo borrado |
 | **Exportação** | MP4 H.264 + AAC, vertical 1080×1920 (9:16) ou horizontal 1920×1080 (16:9), áudio normalizado em −14 LUFS |
 | **Thumbnail e capa** | 1280×720 para YouTube, capa vertical para Reels/TikTok |

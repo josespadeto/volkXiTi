@@ -4,6 +4,33 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 Versões seguem [SemVer](https://semver.org/lang/pt-BR/) enquanto o projeto
 está em 0.x: mudanças de comportamento podem vir em qualquer versão menor.
 
+## [0.6.0] — 2026-12-21 (linha do PC)
+
+Escolha de música de fundo na tela. A numeração é a do PC; o aplicativo
+Android segue linha própria (0.6.3+) — por isso a interface e o rodapé
+dizem "volkXiTi PC 0.6.0", para não confundir as duas.
+
+### Adicionado
+- **Seletor de música completo**: as 6 geradas pelo programa e as suas
+  da biblioteca `sons/musicas`, com botão **Ouvir prévia** (14 s das
+  geradas, arquivo inteiro das suas, com avanço no player).
+- **Enviar música própria** (MP3, WAV, M4A, OGG, FLAC, AAC, até
+  100 MB) direto da tela — inclusive pelo celular pareado. Entra na
+  biblioteca local com volume igualado ao das geradas e campo para
+  anotar licença/atribuição. Arquivo posto direto em `sons/musicas/`
+  continua valendo e aparece no seletor.
+- **Controles da música**: volume (0–200%), começar em X segundos
+  (música sua), fade in/out configuráveis, repetir ou tocar uma vez
+  só, e abaixar a música quando há fala (ducking pelos tempos da
+  legenda, ligável/desligável). No `edicao.json`: `musicaVolume`,
+  `musicaInicio`, `musicaFadeIn`, `musicaFadeOut`, `musicaRepetir`,
+  `musicaAbaixarNaFala`.
+- **Seção "Músicas gratuitas"** com links para a YouTube Audio Library
+  (músicas gratuitas do Google/YouTube) e Pixabay Music, explicando o
+  fluxo: baixar lá com a própria conta, conferir a licença/atribuição
+  de cada faixa e enviar o arquivo aqui. O programa não baixa raspando
+  nem embute música de terceiros no repositório.
+
 ## [0.5.0] — 2026-12-19
 
 Legenda sem depender de `.srt` e conexão do celular em um toque.

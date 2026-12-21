@@ -55,6 +55,10 @@
 //   musica          suave | alegre | tensao | lofi | epica | eletronica | misterio | corporativa | trap | acustica | batidao | retro | emocional | bossa | divertida | relax | chill | false  (motor/musica.mjs)
 //                   ou o id de uma música da biblioteca do usuário (sons/musicas; repete se for mais curta que o vídeo)
 //   musicaInicio    (opcional, só música do usuário) de que segundo da música começar
+//   musicaRepetir   (opcional, padrão true) música do usuário mais curta que o vídeo: true repete (loop), false toca uma vez e o resto fica sem música
+//   musicaFadeIn    (opcional, padrão 0.3) segundos de entrada suave da música (0 = entra de uma vez)
+//   musicaFadeOut   (opcional, padrão 1.5) segundos de saída suave no fim do vídeo (0 = corta de uma vez)
+//   musicaAbaixarNaFala (opcional, padrão true) ducking: abaixa a música nos trechos de fala da legenda (musicaVolume.narrando)
 //   musicaSemente   (opcional) número: outra versão da mesma música (padrão: sai da pasta do vídeo)
 //   musicaVolume    { normal: 0.32, narrando: 0.11 }
 //   musicaHumor     (opcional) [{ de, ate, humor: perigo|calmo|acao|vitoria }] a música gerada acompanha o momento (troca no compasso)
@@ -420,15 +424,25 @@ if (AMBIENTE) { const a = gerarAmbiente(AMBIENTE, { dur: DUR, sr: SR }); gravarW
 // ------------------------------------------------------------------ música de fundo (gerada por código: motor/musica.mjs)
 // 16 músicas (ver MUSICAS no motor\musica.mjs), com intro/partes/melodia; cada vídeo
 // sai num tom, andamento e sequência diferentes (semente = pasta do vídeo; "musicaSemente" no edicao.json troca).
+const limitarNum = (v, padrao, min, max) => Number.isFinite(+v) ? Math.min(max, Math.max(min, +v)) : padrao;
+const MUS_OP = {
+  repetir: CFG.musicaRepetir !== false,
+  fadeIn: limitarNum(CFG.musicaFadeIn, 0.3, 0, 10),
+  fadeOut: limitarNum(CFG.musicaFadeOut, 1.5, 0, 10),
+  abaixarNaFala: CFG.musicaAbaixarNaFala !== false,
+};
 function gerarMusica(estilo) {
   // música da biblioteca do usuário (sons/musicas): repete se for mais curta que o vídeo; "musicaInicio" = de que segundo dela começar
   const minha = !MUSICAS[estilo] ? somDoUsuario(estilo) : null;
   if (minha?.tipo === 'musica') {
     const ini = Math.max(0, +CFG.musicaInicio || 0), vol = (minha.volume ?? 100) / 100;
-    const r = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-stream_loop', '-1', '-ss', String(ini), '-i', caminhoSom(minha), '-t', DUR.toFixed(3),
-      '-af', `volume=${vol},afade=t=in:d=0.3,afade=t=out:st=${Math.max(0, DUR - 1.5).toFixed(3)}:d=1.5`, '-ac', '2', '-ar', String(SR), '-c:a', 'pcm_s16le', path.join(TRAB, 'musica.wav')], { windowsHide: true });
+    // repetir: loop até cobrir o vídeo; sem repetir: toca uma vez e apad completa com silêncio.
+    // fade in/out entram na mistura final (valem igual p/ música gerada e do usuário)
+    const r = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y',
+      ...(MUS_OP.repetir ? ['-stream_loop', '-1'] : []), '-ss', String(ini), '-i', caminhoSom(minha), '-t', DUR.toFixed(3),
+      '-af', `volume=${vol},apad`, '-ac', '2', '-ar', String(SR), '-c:a', 'pcm_s16le', path.join(TRAB, 'musica.wav')], { windowsHide: true });
     if (r.status !== 0) { const res = MUSICA_RESERVA(); console.log(`Aviso: não consegui ler a música "${estilo}" (${String(r.stderr).trim()})${res ? `; vai a "${res}"` : '; o vídeo sai sem música'}.`); return res ? gerarMusica(res) : false; }
-    console.log(`   música: ${minha.nome} (sua, sons/${minha.arquivo})${ini ? ` a partir de ${ini} s` : ''}`);
+    console.log(`   música: ${minha.nome} (sua, sons/${minha.arquivo})${ini ? ` a partir de ${ini} s` : ''}${MUS_OP.repetir ? ' · repete se acabar' : ' · sem repetir'}`);
     return true;
   }
   if (!MUSICAS[estilo]) {
@@ -438,7 +452,7 @@ function gerarMusica(estilo) {
     estilo = res;
   }
   const semente = CFG.musicaSemente ?? sementeDe(path.relative(RAIZ, PASTA).split(path.sep).join('/'));
-  const { L: ML, R: MR, info } = gerarMusicaMotor({ estilo, dur: DUR, sr: SR, semente, humores: CFG.musicaHumor || [] });
+  const { L: ML, R: MR, info } = gerarMusicaMotor({ estilo, dur: DUR, sr: SR, semente, humores: CFG.musicaHumor || [], fadeIn: 0, fadeOut: 0 }); // fade na mistura final
   console.log(`   música: ${info.estilo} · ${info.bpm} BPM · ${info.progA} → ${info.progB}`);
   gravarWav(path.join(TRAB, 'musica.wav'), ML, MR);
   return true;
@@ -518,11 +532,15 @@ if (NARR) {
 }
 if (MUSICA) {
   entradasAudio.push('-i', 'musica.wav');
-  const mv = CFG.musicaVolume || { normal: 0.32, narrando: 0.11 };
+  const mvBase = CFG.musicaVolume || { normal: 0.32, narrando: 0.11 };
+  const mv = { normal: limitarNum(mvBase.normal, 0.32, 0, 2),
+    narrando: MUS_OP.abaixarNaFala ? limitarNum(mvBase.narrando, 0.11, 0, 2) : limitarNum(mvBase.normal, 0.32, 0, 2) };
+  const fades = (MUS_OP.fadeIn > 0.01 ? `,afade=t=in:st=0:d=${MUS_OP.fadeIn.toFixed(2)}` : '')
+    + (MUS_OP.fadeOut > 0.01 ? `,afade=t=out:st=${Math.max(0, DUR - MUS_OP.fadeOut).toFixed(3)}:d=${Math.min(MUS_OP.fadeOut, DUR).toFixed(2)}` : '');
   // silêncio antes do susto: a música cai em ~1 s até quase nada e volta rápido logo depois do susto
   const sil = (CFG.musicaSilencio || []).filter((t) => Number.isFinite(+t) && t > 1).map((t) => `clip(min((t-${(t - 1.1).toFixed(2)})/0.6,(${(+t + 0.35).toFixed(2)}-t)/0.25),0,1)`);
   const corte = sil.length ? `,volume='1-0.92*${sil.reduce((a, e) => `max(${a},${e})`, '0')}':eval=frame` : '';
-  filtro.push(`[${idx}:a]volume=${volExpr(mv.normal, mv.narrando)}:eval=frame${corte}[mus]`); mix.push('[mus]'); idx++;
+  filtro.push(`[${idx}:a]volume=${volExpr(mv.normal, mv.narrando)}:eval=frame${corte}${fades}[mus]`); mix.push('[mus]'); idx++;
 }
 if (AMBIENTE) { entradasAudio.push('-i', 'ambiente.wav'); filtro.push(`[${idx}:a]volume=${volExpr(0.45, 0.28)}:eval=frame[amb]`); mix.push('[amb]'); idx++; }
 mix.push('[1:a]');
